@@ -1,8 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/admin_config.dart';
+import '../core/app_logger.dart';
 import 'auth_service.dart';
 import 'firestore_service.dart';
 
@@ -48,10 +48,10 @@ class AdminSeedService {
       }
       // Network or console failure: do not mark seeded, so the
       // next launch tries again.
-      debugPrint('Admin seed failed: $error');
+      AppLogger.error('Admin seed failed', error);
       return;
     } catch (error) {
-      debugPrint('Admin seed failed: $error');
+      AppLogger.error('Admin seed failed', error);
       return;
     }
     if (created) {
@@ -63,7 +63,7 @@ class AdminSeedService {
       } catch (error) {
         // The admin gate also accepts the seeded email itself,
         // so a failed document write does not lock the owner out.
-        debugPrint('Admin seed document failed: $error');
+        AppLogger.error('Admin seed document failed', error);
       }
       await authService.signOut();
     }

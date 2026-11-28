@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
+import '../core/app_logger.dart';
 import 'firestore_service.dart';
 
 /// Push notifications through Firebase Cloud Messaging.
@@ -42,7 +43,7 @@ class NotificationService {
       }
     } catch (error) {
       if (kDebugMode) {
-        debugPrint('FCM token fetch failed: $error');
+        AppLogger.error('FCM token fetch failed', error);
       }
     }
     messaging.onTokenRefresh.listen((String newToken) async {
@@ -52,7 +53,7 @@ class NotificationService {
         await storeToken(uid: uid, token: newToken, firestore: firestore);
       } catch (error) {
         if (kDebugMode) {
-          debugPrint('FCM token refresh store failed: $error');
+          AppLogger.error('FCM token refresh store failed', error);
         }
       }
     });

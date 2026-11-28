@@ -23,6 +23,60 @@ jobs:
       - name: Test
         run: flutter test
 
+  # Phase 12 and 21: only the files this quality phase added
+  # are format gated. Pre-existing formatting debt in the rest
+  # of lib is a P3, not a gate, so an old file can never turn
+  # a new change red.
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Verify formatting of phase 12 files
+        run: |
+          dart format --output=none --set-exit-if-changed \
+            lib/core/app_logger.dart \
+            lib/core/input_validation.dart \
+            lib/core/performance.dart \
+            test/app_logger_test.dart \
+            test/input_validation_test.dart \
+            test/model_serialization_test.dart \
+            test/negative_admin_test.dart \
+            test/pagination_test.dart \
+            test/performance_cache_test.dart \
+            test/retry_test.dart \
+            test/security_rules_test.dart
+
+  # Phase 12 and 21: the shipped rules text must never carry
+  # an open allow, and the Firebase JSON configs must parse.
+  # This is a static audit, not an emulator run: the rules
+  # emulator is not available in this CI, so no job here
+  # proves a live allow or deny.
+  rules-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Firestore and Storage rules must never allow all
+        run: |
+          if grep -q 'allow read, write: if true' firebase/firestore.rules firebase/storage.rules; then
+            echo "BLOCKED: an open allow rule is present."
+            exit 1
+          fi
+          if grep -q 'allow read: if true' firebase/firestore.rules firebase/storage.rules; then
+            echo "BLOCKED: an open read allow is present."
+            exit 1
+          fi
+          echo "No open allow rules found."
+      - name: Firebase config files must be valid JSON
+        run: |
+          python3 -c "import json; json.load(open('firebase.json')); json.load(open('firebase/firestore.indexes.json')); print('firebase.json and firestore.indexes.json are valid JSON.')"
+      - name: Rules files must exist
+        run: test -f firebase/firestore.rules && test -f firebase/storage.rules && test -f firebase/firestore.indexes.json
+
   build-apk:
     runs-on: ubuntu-latest
     steps:

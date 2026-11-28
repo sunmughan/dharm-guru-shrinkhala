@@ -30,6 +30,34 @@ class Panchang {
   final String rahuKaal;
 
   String get dateLine => '$weekday, $city';
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'weekday': weekday,
+    'city': city,
+    'tithi': tithi,
+    'vaar': vaar,
+    'nakshatra': nakshatra,
+    'yoga': yoga,
+    'karana': karana,
+    'sunrise': sunrise,
+    'sunset': sunset,
+    'shubhMuhurat': shubhMuhurat,
+    'rahuKaal': rahuKaal,
+  };
+
+  static Panchang fromJson(Map<String, dynamic> json) => Panchang(
+    weekday: json['weekday'] as String? ?? '',
+    city: json['city'] as String? ?? '',
+    tithi: json['tithi'] as String? ?? '',
+    vaar: json['vaar'] as String? ?? '',
+    nakshatra: json['nakshatra'] as String? ?? '',
+    yoga: json['yoga'] as String? ?? '',
+    karana: json['karana'] as String? ?? '',
+    sunrise: json['sunrise'] as String? ?? '',
+    sunset: json['sunset'] as String? ?? '',
+    shubhMuhurat: json['shubhMuhurat'] as String? ?? '',
+    rahuKaal: json['rahuKaal'] as String? ?? '',
+  );
 }
 
 /// Horoscope content model. Content is published from the admin
@@ -44,5 +72,17 @@ class HoroscopeEntry {
   final String rashi;
   final String date;
   final String summary;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'rashi': rashi,
+    'date': date,
+    'summary': summary,
+  };
+
+  static HoroscopeEntry fromJson(Map<String, dynamic> json) => HoroscopeEntry(
+    rashi: json['rashi'] as String? ?? '',
+    date: json['date'] as String? ?? '',
+    summary: json['summary'] as String? ?? '',
+  );
 }
 

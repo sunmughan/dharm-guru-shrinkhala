@@ -174,6 +174,53 @@ class FirestoreService {
     return docs;
   }
 
+  /// One page of documents, newest first by createdAt, at most
+  /// [limit] documents. Pass the [lastId] returned by the
+  /// previous page to fetch the next page. This is the paged
+  /// read admin lists must use: watchDocs streams the whole
+  /// collection with no limit, which grows without bound as
+  /// users, chats and payments accumulate.
+  ///
+  /// The cursor is the createdAt value of the last document,
+  /// not a document snapshot: the in memory Firestore used by
+  /// tests does not page startAfterDocument correctly with a
+  /// descending orderBy, and a value cursor behaves the same in
+  /// the fake and in real Firestore.
+  ///
+  /// shortcut: documents without a createdAt field are never
+  /// returned by a paged read, and two documents that share
+  /// the exact same createdAt value can be skipped at a page
+  /// boundary. saveDoc always stamps createdAt on new
+  /// documents, so this only bites hand written documents.
+  Future<({List<Map<String, dynamic>> docs, String? lastId})> getDocsPaged(
+    String collection, {
+    int limit = 25,
+    String? startAfterId,
+  }) async {
+    Query<Map<String, dynamic>> query = _db.collection(collection);
+    if (startAfterId != null) {
+      final DocumentSnapshot<Map<String, dynamic>> cursor = await _db
+          .collection(collection)
+          .doc(startAfterId)
+          .get();
+      final Timestamp? at = cursor.data()?['createdAt'] as Timestamp?;
+      if (at != null) {
+        query = query.where('createdAt', isLessThan: at);
+      }
+    }
+    query = query.orderBy('createdAt', descending: true).limit(limit);
+    final QuerySnapshot<Map<String, dynamic>> snap = await query.get();
+    final List<Map<String, dynamic>> docs = snap.docs.map((
+      QueryDocumentSnapshot<Map<String, dynamic>> d,
+    ) {
+      return <String, dynamic>{'id': d.id, ...d.data()};
+    }).toList();
+    return (
+      docs: docs,
+      lastId: docs.isEmpty ? null : docs.last['id'] as String?,
+    );
+  }
+
   /// One document by id, or null when it does not exist.
   /// The map carries its document id under 'id'.
   Future<Map<String, dynamic>?> getDoc(
