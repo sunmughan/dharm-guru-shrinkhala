@@ -8,18 +8,24 @@ class InputValidation {
   static final RegExp _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
   static final RegExp _time = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
 
-  /// Null means the email is usable.
+  /// Null means the email is usable. Message kept identical
+  /// to the sign in screen wording it replaces.
   static String? email(String value) {
     final String v = value.trim();
     if (v.isEmpty) return 'Enter your email address.';
-    if (!_email.hasMatch(v)) return 'Enter a valid email address.';
+    if (!_email.hasMatch(v)) {
+      return 'Enter a valid email address, like name@example.com.';
+    }
     return null;
   }
 
-  /// Null means the password is usable. Minimum 8 characters.
+  /// Null means the password is usable. Minimum 6 characters,
+  /// the Firebase Auth minimum. The sign in screen used 6
+  /// before this helper existed; keeping 6 means accounts
+  /// created with a 6 character password keep signing in.
   static String? password(String value) {
-    if (value.length < 8) {
-      return 'Password must be at least 8 characters.';
+    if (value.length < 6) {
+      return 'Password must be at least 6 characters.';
     }
     return null;
   }

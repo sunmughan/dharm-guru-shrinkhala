@@ -13,8 +13,9 @@ void main() {
       expect(InputValidation.email('not-an-email'), isNotNull);
       expect(InputValidation.email('a@b'), isNotNull);
     });
-    test('VAL-03 rejects a short password, accepts 8 chars', () {
+    test('VAL-03 rejects a short password, accepts 6 chars', () {
       expect(InputValidation.password('short'), isNotNull);
+      expect(InputValidation.password('sixsix'), isNull);
       expect(InputValidation.password('longenough'), isNull);
     });
     test('VAL-04 rejects an empty name and a very long name', () {

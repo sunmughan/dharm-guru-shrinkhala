@@ -1,6 +1,26 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../core/admin_config.dart';
+import '../core/performance.dart';
+
+/// True only for Firestore failures that a retry can fix: the
+/// service is briefly unavailable, a deadline passed, a
+/// transaction aborted, or the backend is overloaded. A denied
+/// write, a missing document, a bad argument and every other
+/// error are permanent, so retrying them would only delay the
+/// real error and, for a denied write, hammer the rules.
+/// Streams are not retried here: a failed listener is a
+/// connection problem for the StreamBuilder to surface.
+bool isTransientFirestoreError(Object error) {
+  if (error is! FirebaseException) return false;
+  return <String>{
+    'unavailable',
+    'deadline-exceeded',
+    'aborted',
+    'internal',
+    'resource-exhausted',
+  }.contains(error.code);
+}
 
 /// Firestore access. All data is plain maps, so admin and user
 /// screens share the same shapes. No real data is seeded here.
@@ -17,6 +37,12 @@ class FirestoreService {
   final FirebaseFirestore? _firestore;
 
   FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
+
+  /// One shot reads and writes retry transient failures only,
+  /// through [isTransientFirestoreError]. Three attempts,
+  /// 200ms then 400ms apart.
+  Future<T> _retry<T>(Future<T> Function() work) =>
+      BackoffRetry.run(work, shouldRetry: isTransientFirestoreError);
 
   CollectionReference<Map<String, dynamic>> get users =>
       _db.collection('users');
@@ -57,25 +83,31 @@ class FirestoreService {
     required String target,
     required String detail,
   }) async {
-    await auditLogs.doc(DateTime.now().millisecondsSinceEpoch.toString()).set(
-      <String, Object?>{
-        'actor': actor,
-        'action': action,
-        'target': target,
-        'detail': detail,
-        'status': 'recorded',
-        'createdAt': FieldValue.serverTimestamp(),
-      },
-    );
+    await _retry(() async {
+      await auditLogs
+          .doc(DateTime.now().millisecondsSinceEpoch.toString())
+          .set(
+        <String, Object?>{
+          'actor': actor,
+          'action': action,
+          'target': target,
+          'detail': detail,
+          'status': 'recorded',
+          'createdAt': FieldValue.serverTimestamp(),
+        },
+      );
+    });
   }
 
   /// True only when the admins collection holds a document for
   /// this uid with role owner. The owner creates that document
   /// in the Firebase console; the app never grants admin access.
   Future<bool> isAdmin(String uid) async {
-    final DocumentSnapshot<Map<String, dynamic>> doc =
-        await admins.doc(uid).get();
-    return doc.exists && doc.data()?['role'] == 'owner';
+    return _retry(() async {
+      final DocumentSnapshot<Map<String, dynamic>> doc =
+          await admins.doc(uid).get();
+      return doc.exists && doc.data()?['role'] == 'owner';
+    });
   }
 
   /// Admin gate check. The admins document is the real gate. The
@@ -102,15 +134,17 @@ class FirestoreService {
   /// Google in the admin app can use admin access. The rules
   /// allow a signed in user to write only their own document.
   Future<void> ensureAdminDoc(String uid, String email) async {
-    final DocumentSnapshot<Map<String, dynamic>> doc =
-        await admins.doc(uid).get();
-    if (doc.exists) {
-      return;
-    }
-    await admins.doc(uid).set(<String, Object?>{
-      'role': 'owner',
-      'email': email,
-      'createdAt': FieldValue.serverTimestamp(),
+    await _retry(() async {
+      final DocumentSnapshot<Map<String, dynamic>> doc =
+          await admins.doc(uid).get();
+      if (doc.exists) {
+        return;
+      }
+      await admins.doc(uid).set(<String, Object?>{
+        'role': 'owner',
+        'email': email,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
     });
   }
 
@@ -118,12 +152,14 @@ class FirestoreService {
   /// has not completed a profile yet. The map carries its
   /// document id under 'id'.
   Future<Map<String, dynamic>?> getUserProfile(String uid) async {
-    final DocumentSnapshot<Map<String, dynamic>> doc =
-        await users.doc(uid).get();
-    if (!doc.exists) {
-      return null;
-    }
-    return <String, dynamic>{'id': uid, ...?doc.data()};
+    return _retry(() async {
+      final DocumentSnapshot<Map<String, dynamic>> doc =
+          await users.doc(uid).get();
+      if (!doc.exists) {
+        return null;
+      }
+      return <String, dynamic>{'id': uid, ...?doc.data()};
+    });
   }
 
   /// Live list of documents in a collection, each map carrying
@@ -197,28 +233,30 @@ class FirestoreService {
     int limit = 25,
     String? startAfterId,
   }) async {
-    Query<Map<String, dynamic>> query = _db.collection(collection);
-    if (startAfterId != null) {
-      final DocumentSnapshot<Map<String, dynamic>> cursor = await _db
-          .collection(collection)
-          .doc(startAfterId)
-          .get();
-      final Timestamp? at = cursor.data()?['createdAt'] as Timestamp?;
-      if (at != null) {
-        query = query.where('createdAt', isLessThan: at);
+    return _retry(() async {
+      Query<Map<String, dynamic>> query = _db.collection(collection);
+      if (startAfterId != null) {
+        final DocumentSnapshot<Map<String, dynamic>> cursor = await _db
+            .collection(collection)
+            .doc(startAfterId)
+            .get();
+        final Timestamp? at = cursor.data()?['createdAt'] as Timestamp?;
+        if (at != null) {
+          query = query.where('createdAt', isLessThan: at);
+        }
       }
-    }
-    query = query.orderBy('createdAt', descending: true).limit(limit);
-    final QuerySnapshot<Map<String, dynamic>> snap = await query.get();
-    final List<Map<String, dynamic>> docs = snap.docs.map((
-      QueryDocumentSnapshot<Map<String, dynamic>> d,
-    ) {
-      return <String, dynamic>{'id': d.id, ...d.data()};
-    }).toList();
-    return (
-      docs: docs,
-      lastId: docs.isEmpty ? null : docs.last['id'] as String?,
-    );
+      query = query.orderBy('createdAt', descending: true).limit(limit);
+      final QuerySnapshot<Map<String, dynamic>> snap = await query.get();
+      final List<Map<String, dynamic>> docs = snap.docs.map((
+        QueryDocumentSnapshot<Map<String, dynamic>> d,
+      ) {
+        return <String, dynamic>{'id': d.id, ...d.data()};
+      }).toList();
+      return (
+        docs: docs,
+        lastId: docs.isEmpty ? null : docs.last['id'] as String?,
+      );
+    });
   }
 
   /// One document by id, or null when it does not exist.
@@ -227,12 +265,14 @@ class FirestoreService {
     String collection,
     String id,
   ) async {
-    final DocumentSnapshot<Map<String, dynamic>> doc =
-        await _db.collection(collection).doc(id).get();
-    if (!doc.exists) {
-      return null;
-    }
-    return <String, dynamic>{'id': id, ...?doc.data()};
+    return _retry(() async {
+      final DocumentSnapshot<Map<String, dynamic>> doc =
+          await _db.collection(collection).doc(id).get();
+      if (!doc.exists) {
+        return null;
+      }
+      return <String, dynamic>{'id': id, ...?doc.data()};
+    });
   }
 
   /// Adds a document with an auto id to a collection or a
@@ -242,9 +282,11 @@ class FirestoreService {
     String collection,
     Map<String, Object?> data,
   ) async {
-    final DocumentReference<Map<String, dynamic>> ref =
-        await _db.collection(collection).add(data);
-    return ref.id;
+    return _retry(() async {
+      final DocumentReference<Map<String, dynamic>> ref =
+          await _db.collection(collection).add(data);
+      return ref.id;
+    });
   }
 
   /// Creates or merges a document. New documents get a server
@@ -261,26 +303,35 @@ class FirestoreService {
     } else {
       body['updatedAt'] = FieldValue.serverTimestamp();
     }
-    await _db.collection(collection).doc(id).set(body, SetOptions(merge: true));
+    await _retry(() async {
+      await _db
+          .collection(collection)
+          .doc(id)
+          .set(body, SetOptions(merge: true));
+    });
   }
 
   Future<void> deleteDoc(String collection, String id) async {
-    await _db.collection(collection).doc(id).delete();
+    await _retry(() async {
+      await _db.collection(collection).doc(id).delete();
+    });
   }
 
   Future<void> saveUserProfile({
     required String uid,
     required Map<String, Object?> data,
   }) async {
-    final DocumentSnapshot<Map<String, dynamic>> existing =
-        await users.doc(uid).get();
-    final Map<String, Object?> body = <String, Object?>{...data};
-    if (!existing.exists) {
-      body['createdAt'] = FieldValue.serverTimestamp();
-    } else {
-      body['updatedAt'] = FieldValue.serverTimestamp();
-    }
-    await users.doc(uid).set(body, SetOptions(merge: true));
+    await _retry(() async {
+      final DocumentSnapshot<Map<String, dynamic>> existing =
+          await users.doc(uid).get();
+      final Map<String, Object?> body = <String, Object?>{...data};
+      if (!existing.exists) {
+        body['createdAt'] = FieldValue.serverTimestamp();
+      } else {
+        body['updatedAt'] = FieldValue.serverTimestamp();
+      }
+      await users.doc(uid).set(body, SetOptions(merge: true));
+    });
   }
 }
 

@@ -18,8 +18,8 @@ All screens in Phase 1 use the same sample data, labelled sample data on screen:
 
 * Birth: 14 March 1998, 06:25 AM, Jaipur, Rajasthan
 * Sample name: Aarav Sharma
-* Lagna: Meena, Rashi: Kanya, Nakshatra: Hasta, Tithi at Birth: Krishna Dwitiya
-* Surya in Meena lagna at 01° 24′
+* Lagna: Kumbha, Rashi: Kanya, Nakshatra: Uttara Phalguni, Tithi at Birth: Krishna Pratipada
+* Surya in Kumbha at 29° 26′
 
 Design tokens in `lib/core/theme/design_tokens.dart` use the exact values from `design/DESIGN-SYSTEM.md`, which takes every token from the presentation.
 

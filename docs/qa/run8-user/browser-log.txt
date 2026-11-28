@@ -1,0 +1,79 @@
+[2026-11-28T21:12:26.997Z] console.debug: Injecting <script> tag. Using callback.
+[2026-11-28T21:12:28.765Z] console.debug: TrustedTypes available. Creating policy: gis-dart
+[2026-11-28T21:12:28.787Z] console.debug: TrustedTypes available. Creating policy: flutterfire-firebase_core
+[2026-11-28T21:12:28.821Z] console.debug: Initializing Firebase firebase_core
+[2026-11-28T21:12:28.824Z] fbmap.serve: https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js -> firebase-app.js
+[2026-11-28T21:12:28.833Z] console.debug: TrustedTypes available. Creating policy: flutterfire-firebase_firestore
+[2026-11-28T21:12:28.833Z] console.debug: Initializing Firebase firebase_firestore
+[2026-11-28T21:12:28.834Z] console.debug: TrustedTypes available. Creating policy: flutterfire-firebase_analytics
+[2026-11-28T21:12:28.834Z] fbmap.serve: https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js -> firebase-firestore.js
+[2026-11-28T21:12:28.837Z] console.debug: Initializing Firebase firebase_analytics
+[2026-11-28T21:12:28.837Z] console.debug: TrustedTypes available. Creating policy: flutterfire-firebase_auth
+[2026-11-28T21:12:28.837Z] console.debug: Initializing Firebase firebase_auth
+[2026-11-28T21:12:28.837Z] console.debug: TrustedTypes available. Creating policy: flutterfire-firebase_messaging
+[2026-11-28T21:12:28.838Z] fbmap.serve: https://www.gstatic.com/firebasejs/11.9.1/firebase-analytics.js -> firebase-analytics.js
+[2026-11-28T21:12:28.838Z] fbmap.serve: https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js -> firebase-auth.js
+[2026-11-28T21:12:28.847Z] console.debug: Initializing Firebase firebase_messaging
+[2026-11-28T21:12:28.848Z] fbmap.serve: https://www.gstatic.com/firebasejs/11.9.1/firebase-messaging.js -> firebase-messaging.js
+[2026-11-28T21:12:28.849Z] console.debug: TrustedTypes available. Creating policy: flutterfire-firebase_remote_config
+[2026-11-28T21:12:28.849Z] console.debug: Initializing Firebase firebase_remote_config
+[2026-11-28T21:12:28.852Z] fbmap.serve: https://www.gstatic.com/firebasejs/11.9.1/firebase-remote-config.js -> firebase-remote-config.js
+[2026-11-28T21:12:29.692Z] requestfailed: https://accounts.google.com/gsi/client :: net::ERR_TUNNEL_CONNECTION_FAILED
+[2026-11-28T21:12:29.692Z] console.error: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED
+[2026-11-28T21:12:29.693Z] console.warning: [.WebGL-0x27ac089d3800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-11-28T21:12:30.054Z] console.warning: [.WebGL-0x27ac089d3800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-11-28T21:12:30.102Z] console.warning: [.WebGL-0x27ac089d3800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-11-28T21:12:30.149Z] console.warning: [.WebGL-0x27ac089d3800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[2026-11-28T21:12:30.152Z] console.log: ERROR Firebase optional setup failed: [firebase_messaging/permission-blocked] Messaging: The notification permission was not granted and blocked instead. .
+[2026-11-28T21:12:31.272Z] requestfailed: https://firebaseinstallations.googleapis.com/v1/projects/PROJECT_ID_PLACEHOLDER/installations :: net::ERR_TUNNEL_CONNECTION_FAILED
+[2026-11-28T21:12:31.272Z] console.error: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED
+[2026-11-28T21:12:31.639Z] console.error: TypeError: Failed to fetch
+    at https://www.gstatic.com/firebasejs/11.9.1/firebase-analytics.js:1:10744
+    at retryIfServerError (https://www.gstatic.com/firebasejs/11.9.1/firebase-analytics.js:1:7551)
+    at createInstallationRequest (https://www.gstatic.com/firebasejs/11.9.1/firebase-analytics.js:1:10720)
+    at async registerInstallation (https://www.gstatic.com/firebasejs/11.9.1/firebase-analytics.js:1:10342)
+[2026-11-28T21:12:32.210Z] requestfailed: https://firebaseinstallations.googleapis.com/v1/projects/PROJECT_ID_PLACEHOLDER/installations :: net::ERR_TUNNEL_CONNECTION_FAILED
+[2026-11-28T21:12:32.213Z] console.error: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED
+[2026-11-28T21:12:32.231Z] console.log: ERROR Firebase optional setup failed: TypeError: Failed to fetch
+[2026-11-28T21:12:38.994Z] title.desktop-1280: Dharm Guru Shrinkhala
+[2026-11-28T21:12:39.000Z] bodytext.desktop-1280: ""
+[2026-11-28T21:12:39.066Z] screenshot.desktop-1280: desktop-1280-boot.png
+[2026-11-28T21:12:43.097Z] step.desktop-1280: onboarding to auth gate
+[2026-11-28T21:12:45.661Z] screenshot.desktop-1280: desktop-1280-create-account.png
+[2026-11-28T21:12:45.661Z] step.desktop-1280: create account mode
+[2026-11-28T21:12:46.346Z] console.debug: Injecting <script> tag. Using callback.
+[2026-11-28T21:12:48.025Z] console.debug: TrustedTypes available. Creating policy: gis-dart
+[2026-11-28T21:12:48.049Z] console.debug: TrustedTypes available. Creating policy: flutterfire-firebase_core
+[2026-11-28T21:12:48.050Z] console.debug: Initializing Firebase firebase_core
+[2026-11-28T21:12:48.051Z] console.debug: TrustedTypes available. Creating policy: flutterfire-firebase_firestore
+[2026-11-28T21:12:48.053Z] fbmap.serve: https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js -> firebase-app.js
+[2026-11-28T21:12:48.065Z] console.debug: Initializing Firebase firebase_firestore
+[2026-11-28T21:12:48.073Z] console.debug: TrustedTypes available. Creating policy: flutterfire-firebase_analytics
+[2026-11-28T21:12:48.075Z] console.debug: Initializing Firebase firebase_analytics
+[2026-11-28T21:12:48.076Z] fbmap.serve: https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js -> firebase-firestore.js
+[2026-11-28T21:12:48.078Z] console.debug: TrustedTypes available. Creating policy: flutterfire-firebase_auth
+[2026-11-28T21:12:48.079Z] console.debug: Initializing Firebase firebase_auth
+[2026-11-28T21:12:48.079Z] console.debug: TrustedTypes available. Creating policy: flutterfire-firebase_messaging
+[2026-11-28T21:12:48.079Z] console.debug: Initializing Firebase firebase_messaging
+[2026-11-28T21:12:48.079Z] console.debug: TrustedTypes available. Creating policy: flutterfire-firebase_remote_config
+[2026-11-28T21:12:48.079Z] console.debug: Initializing Firebase firebase_remote_config
+[2026-11-28T21:12:48.079Z] fbmap.serve: https://www.gstatic.com/firebasejs/11.9.1/firebase-analytics.js -> firebase-analytics.js
+[2026-11-28T21:12:48.082Z] fbmap.serve: https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js -> firebase-auth.js
+[2026-11-28T21:12:48.121Z] fbmap.serve: https://www.gstatic.com/firebasejs/11.9.1/firebase-messaging.js -> firebase-messaging.js
+[2026-11-28T21:12:48.123Z] fbmap.serve: https://www.gstatic.com/firebasejs/11.9.1/firebase-remote-config.js -> firebase-remote-config.js
+[2026-11-28T21:12:48.833Z] requestfailed: https://accounts.google.com/gsi/client :: net::ERR_TUNNEL_CONNECTION_FAILED
+[2026-11-28T21:12:48.833Z] console.error: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED
+[2026-11-28T21:12:49.973Z] console.log: ERROR Firebase optional setup failed: [firebase_messaging/permission-blocked] Messaging: The notification permission was not granted and blocked instead. .
+[2026-11-28T21:12:50.319Z] requestfailed: https://firebaseinstallations.googleapis.com/v1/projects/PROJECT_ID_PLACEHOLDER/installations :: net::ERR_TUNNEL_CONNECTION_FAILED
+[2026-11-28T21:12:50.319Z] console.error: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED
+[2026-11-28T21:12:50.471Z] console.error: TypeError: Failed to fetch
+    at https://www.gstatic.com/firebasejs/11.9.1/firebase-analytics.js:1:10744
+    at retryIfServerError (https://www.gstatic.com/firebasejs/11.9.1/firebase-analytics.js:1:7551)
+    at createInstallationRequest (https://www.gstatic.com/firebasejs/11.9.1/firebase-analytics.js:1:10720)
+    at async registerInstallation (https://www.gstatic.com/firebasejs/11.9.1/firebase-analytics.js:1:10342)
+[2026-11-28T21:12:51.811Z] requestfailed: https://firebaseinstallations.googleapis.com/v1/projects/PROJECT_ID_PLACEHOLDER/installations :: net::ERR_TUNNEL_CONNECTION_FAILED
+[2026-11-28T21:12:51.811Z] console.error: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED
+[2026-11-28T21:12:51.816Z] console.log: ERROR Firebase optional setup failed: TypeError: Failed to fetch
+[2026-11-28T21:12:58.340Z] title.mobile-390: Dharm Guru Shrinkhala
+[2026-11-28T21:12:58.344Z] bodytext.mobile-390: ""
+[2026-11-28T21:12:58.379Z] screenshot.mobile-390: mobile-390-boot.png

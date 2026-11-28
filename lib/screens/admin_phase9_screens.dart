@@ -1987,6 +1987,41 @@ class SecurityAuditScreen extends StatefulWidget {
 class _SecurityAuditScreenState extends State<SecurityAuditScreen> {
   String _query = '';
 
+  /// Audit log pages loaded so far, newest first. Paged
+  /// through getDocsPaged, 25 at a time: the old stream read
+  /// the whole collection, which grows without bound.
+  List<Map<String, dynamic>> _auditDocs = <Map<String, dynamic>>[];
+  String? _auditLastId;
+  bool _auditLoading = false;
+  bool _auditDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAuditPage();
+  }
+
+  Future<void> _loadAuditPage() async {
+    if (_auditLoading || _auditDone) return;
+    setState(() => _auditLoading = true);
+    final ({List<Map<String, dynamic>> docs, String? lastId}) page =
+        await widget.firestore.getDocsPaged(
+      'audit_logs',
+      limit: 25,
+      startAfterId: _auditLastId,
+    );
+    if (!mounted) return;
+    setState(() {
+      _auditDocs = <Map<String, dynamic>>[..._auditDocs, ...page.docs];
+      _auditLastId = page.lastId;
+      _auditLoading = false;
+      // A short page means the collection is exhausted.
+      // shortcut: search below covers loaded entries only;
+      // entries on later pages are found after Load more.
+      if (page.docs.length < 25) _auditDone = true;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -2062,52 +2097,66 @@ class _SecurityAuditScreenState extends State<SecurityAuditScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        StreamBuilder<List<Map<String, dynamic>>>(
-          stream: widget.firestore.watchDocs('audit_logs'),
-          builder: (
-            BuildContext context,
-            AsyncSnapshot<List<Map<String, dynamic>>> snap,
-          ) {
-            if (!snap.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            List<Map<String, dynamic>> docs = snap.data!;
-            if (_query.isNotEmpty) {
-              docs = docs
-                  .where((Map<String, dynamic> d) =>
-                      (_s(d, 'action') + _s(d, 'target') + _s(d, 'detail'))
-                          .toLowerCase()
-                          .contains(_query))
-                  .toList();
-            }
-            if (docs.isEmpty) {
-              if (snap.data!.isEmpty) {
+        if (_auditLoading && _auditDocs.isEmpty)
+          const Center(child: CircularProgressIndicator())
+        else
+          Builder(
+            builder: (BuildContext context) {
+              List<Map<String, dynamic>> docs = _auditDocs;
+              if (_query.isNotEmpty) {
+                docs = docs
+                    .where((Map<String, dynamic> d) =>
+                        (_s(d, 'action') + _s(d, 'target') + _s(d, 'detail'))
+                            .toLowerCase()
+                            .contains(_query))
+                    .toList();
+              }
+              if (docs.isEmpty) {
+                if (_auditDocs.isEmpty) {
+                  return const _Empty9(
+                    title: 'No audit entries yet',
+                    body: 'Admin actions are recorded here once they run.',
+                  );
+                }
                 return const _Empty9(
-                  title: 'No audit entries yet',
-                  body: 'Admin actions are recorded here once they run.',
+                  title: 'No entry matches this search.',
+                  body: 'Try a different action or target.',
                 );
               }
-              return const _Empty9(
-                title: 'No entry matches this search.',
-                body: 'Try a different action or target.',
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Card(
+                    child: Column(
+                      children: docs.map((Map<String, dynamic> doc) {
+                        return ListTile(
+                          title: Text(
+                            '${_s(doc, 'action')}  •  ${_s(doc, 'target')}',
+                          ),
+                          subtitle: Text(
+                            '${_s(doc, 'detail')}  •  ${_s(doc, 'actor')}  •  ${_stamp(doc['createdAt'])}',
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  if (!_auditDone) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    OutlinedButton(
+                      onPressed: _auditLoading ? null : _loadAuditPage,
+                      child: Text(
+                        _auditLoading ? 'Loading' : 'Load more',
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const Text(
+                      'Search covers loaded entries only. Load more to search further back.',
+                    ),
+                  ],
+                ],
               );
-            }
-            return Card(
-              child: Column(
-                children: docs.take(50).map((Map<String, dynamic> doc) {
-                  return ListTile(
-                    title: Text(
-                      '${_s(doc, 'action')}  •  ${_s(doc, 'target')}',
-                    ),
-                    subtitle: Text(
-                      '${_s(doc, 'detail')}  •  ${_s(doc, 'actor')}  •  ${_stamp(doc['createdAt'])}',
-                    ),
-                  );
-                }).toList(),
-              ),
-            );
-          },
-        ),
+            },
+          ),
       ],
     );
   }

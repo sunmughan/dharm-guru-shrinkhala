@@ -1,28 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/input_validation.dart';
 import '../core/theme/design_tokens.dart';
 import '../services/auth_service.dart';
 
-/// Email must have something before and after the @ and a dot
-/// in the domain part. Plain language, no regex shown to the user.
-String? validateEmail(String value) {
-  final String email = value.trim();
-  final int at = email.indexOf('@');
-  if (at < 1 ||
-      !email.substring(at + 1).contains('.') ||
-      email.endsWith('.')) {
-    return 'Enter a valid email address, like name@example.com.';
-  }
-  return null;
-}
+/// Email and password checks live in InputValidation, the one
+/// validator used at every trust boundary. These two names
+/// stay so the admin screens that import them keep working.
+String? validateEmail(String value) => InputValidation.email(value);
 
-/// Firebase needs at least 6 characters for a password.
-String? validatePassword(String value) {
-  if (value.length < 6) {
-    return 'Password must be at least 6 characters.';
-  }
-  return null;
-}
+String? validatePassword(String value) => InputValidation.password(value);
 
 String? validatePasswordMatch(String password, String confirm) {
   if (password != confirm) {

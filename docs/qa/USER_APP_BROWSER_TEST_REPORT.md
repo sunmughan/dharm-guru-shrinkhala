@@ -623,3 +623,66 @@ Real browser evidence, Playwright headless Chromium, executable path `/home/hatc
 Phase 16 retest, user app browser QA round 2. Entry criteria are DF01 fixed with a downloadable web build artifact, DF02 fixed with real web Firebase config, and QA accounts provisioned. Round 2 reruns UG01 to UG30 in full, in the browser, with fresh screenshots and logs, and records a retest result per test. This report stays as the round 1 record. Blocked results here must not be copied as pass results in round 2.
 
 Skipped or not checked in this task: live device testing of the APKs, admin app browser testing, live Firestore denial proof, live notification delivery proof, and any code fix for the defects above. Risk the user must know: the user app has never rendered in any browser as of this report, so every user facing flow is unverified in the browser despite 111 unit tests passing in CI.
+
+---
+
+## ROUND 2 (Release 17, 29 November 2026)
+
+Release 17, main HEAD to be recorded in docs/qa/PHASE17_RUN_LOG.md, version 0.1.0+17, 410 tests passing in the full suite. Round 2 reruns the gate on the real compiled web build. DF01 is FIXED at build level: both web entry points build locally with `flutter build web --release --no-web-resources-cdn` (user `-t lib/main.dart`, admin `-t lib/main_admin.dart`), and CI carries a build-web job (`.github/workflows/flutter-analyze.yml`) plus `qa-web-build.yml`. DF02 is NOT fixed: web Firebase options are still placeholders, so every authenticated flow stays blocked. DF04, DF05, DF06 are FIXED in code: divisional charts exist (`lib/services/divisional.dart`, `lib/services/calculation.dart`, `test/divisional_test.dart`), numerology exists (`lib/services/numerology.dart`, `test/numerology_test.dart`), PDF exists (`pdf` 3.13.1 and `printing` 5.15.0 in pubspec.yaml, `lib/services/kundli_pdf.dart`, `lib/services/kundli_report.dart`). DF07 is PARTLY fixed: a Storage rules file now exists at `firebase/storage.rules`, but it is a draft, not published, and no user app code calls Storage. DF08 is CHANGED: place autocomplete now exists (`lib/services/place_autocomplete.dart`, `lib/widgets/place_autocomplete_field.dart`) but behaves as a plain text field until the owner sets the GOOGLE_PLACES_API_KEY repo secret. The round 1 statement "no Storage rules file exists" is superseded by the file above.
+
+### Round 2 method
+
+Headless Chromium via playwright-core, executable `/home/hatch/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome`, harness `docs/qa/qa-harness/qa-run8-probe.js`, served from the local Release 17 build on `http://127.0.0.1:8321/`. Firebase JS SDK served locally from the npm firebase 11.9.1 package for the gstatic URLs only; fonts served from a local Roboto file for the font CDN only; no app code and no Firebase traffic touched. Viewports 1280x800 and 390x844. Fresh browser context per viewport, so onboarding shows every run. Coordinate clicks, because CanvasKit draws text on canvas and there are no DOM text selectors.
+
+### Round 2 results
+
+Summary counts. Passed 9. Failed 0. Blocked 19. Not Tested 2. Total 30. Passed means the workflow ran in the browser and the expected screen or message was observed. Blocked means the workflow cannot run because sign in cannot succeed (DF02, no web Firebase app registered, sandbox cannot reach Google APIs). Not Tested means the feature has no browser path yet (UG30) or no live send path (UG05 send itself).
+
+| Test ID | Module | Feature | Round 2 result | Defect | Evidence |
+| UG01 | Startup | App startup and Firebase init | Passed | DF02 | run8-user/browser-log.txt, run8-user-desktop-1280-boot.png |
+| UG02 | Navigation | Bottom tabs | Blocked | DF02 | UG01 evidence, no signed in session |
+| UG03 | Auth | Registration | Blocked, mode renders | DF02 | run8-user-desktop-1280-create-account.png |
+| UG04 | Auth | Login and reload session persist | Blocked | DF02 | run8-user-desktop-1280-auth-attempt.png |
+| UG05 | Auth | Password reset email | Blocked, mode renders | DF02 | run8-user-desktop-1280-forgot-password.png |
+| UG06 | Profile | Birth profile save and retrieve | Blocked | DF02 | UG01 evidence |
+| UG07 | Kundli | Location search and select | Blocked | DF02 | UG01 evidence |
+| UG08 | Kundli | Kundli calculate | Blocked | DF02 | engine proof only, test/reference_validation_test.dart |
+| UG09 | Kundli | D1 chart | Blocked | DF02 | UG01 evidence |
+| UG10 | Kundli | D9 chart | Blocked | DF02 | code exists, test/divisional_test.dart |
+| UG11 | Kundli | D10 chart | Blocked | DF02 | code exists, test/divisional_test.dart |
+| UG12 | Kundli | Dasha timeline | Blocked | DF02 | engine proof only, test/astro_test.dart |
+| UG13 | Panchang | Panchang date and location | Blocked | DF02 | engine proof only, test/reference_validation_test.dart |
+| UG14 | Panchang | Muhurat date range | Blocked | DF02 | UG01 evidence |
+| UG15 | Horoscope | Daily horoscope result | Blocked | DF02 | UG01 evidence |
+| UG16 | Matching | Matching with two profiles | Blocked | DF02 | engine proof only, test/matching_test.dart |
+| UG17 | Numerology | Numerology from input | Blocked | DF02 | code exists, test/numerology_test.dart |
+| UG18 | Remedies | Remedy recommendations | Blocked | DF02 | engine proof only, test/remedies_test.dart |
+| UG19 | PDF | PDF generate open inspect | Blocked | DF02 | code exists, pdf and printing packages present |
+| UG20 | Subscription | Subscription entitlement | Blocked | DF02 | UG01 evidence |
+| UG21 | Notifications | Notification delivery | Blocked | DF02 | UG01 evidence |
+| UG22 | Consult | Booking and chat | Blocked | DF02 | UG01 evidence |
+| UG23 | Profile | Profile edit save reload | Blocked | DF02 | UG01 evidence |
+| UG24 | Auth | Logout session end | Blocked | DF02 | UG01 evidence |
+| UG25 | Authorization | Other user record attempt | Blocked | DF02 | rules proof only, emulator tests in FIREBASE_SECURITY_REPORT.md |
+| UG26 | Browser | Console errors on app load | Passed | DF02 | run8-user/browser-log.txt, 0 pageerrors |
+| UG27 | Browser | Network requests on app load | Passed | DF02 | run8-user/browser-log.txt, 0 failed local assets |
+| UG28 | Browser | JavaScript exceptions | Passed | DF02 | run8-user/browser-log.txt, 0 pageerrors |
+| UG29 | Browser | Responsive 390px and 1280px | Passed | DF02 | onboarding and gate screenshots at both sizes |
+| UG30 | Storage | Storage upload and download | Not Tested | DF07 | no Storage code in lib, rules draft only |
+
+### Round 2 observations, exact
+
+1. UG01: app boots, title `Dharm Guru Shrinkhala`, onboarding renders at both viewports: "Know your stars in one minute", Step one, "Begin My Journey", "I Have an Account", Skip. Firebase JS SDK loads from the local substitution, Firebase init runs, optional setup fails gracefully: Messaging permission blocked and Analytics installation fetch fails, both logged as optional, app continues. No pageerror in either viewport.
+2. Auth gate renders at both viewports: Email, Password, Sign In, Continue with Google, Forgot password, Create account, "Sign in with phone instead", note "Sign in is needed to use the app. No kundli, matching or remedies open without it."
+3. Invalid email plus short password: live error "Enter a valid email address, like name@example.com." in red under the email field. Screenshot run8-user-desktop-1280-invalid-email.png. This proves the Release 17 InputValidation wiring end to end in the browser.
+4. Valid email plus 3 character password: live error "Password must be at least 6 characters." in red under the password field. Screenshot run8-user-desktop-1280-short-password.png. The 6 character minimum matches Firebase Auth and the existing screen behaviour.
+5. Valid shape sign in (qa.probe@example.com / QaProbe123): the request reaches `identitytoolkit.googleapis.com` with key WEB_API_KEY_PLACEHOLDER and fails at the network (`net::ERR_TUNNEL_CONNECTION_FAILED`, sandbox cannot reach Google APIs). The app shows "No internet connection. Check your connection and try again." Screenshot run8-user-desktop-1280-auth-attempt.png. Error handling passes; the sign in itself is blocked on DF02.
+6. Create account mode renders: Email, Password, Confirm password, Create Account button, Back to sign in. Screenshot run8-user-desktop-1280-create-account.png. Submit was not attempted: it would fail at the same network boundary, and no QA account may be created without the owner.
+7. Forgot password mode renders: Email, Send reset link, Back to sign in. Screenshot run8-user-desktop-1280-forgot-password.png. No reset email sent: blocked on DF02.
+8. UG26, UG27, UG28: 0 pageerrors across all round 2 runs and both viewports. 0 failed local asset requests, 0 HTTP 4xx or 5xx on local assets. All 13 failed requests in the user log are Google API endpoints (accounts.google.com gsi client, firebaseinstallations, identitytoolkit, firestore listen) failing on the placeholder project id and the sandbox tunnel block. No app asset failure.
+9. UG29: onboarding and the auth gate fit both viewports with no horizontal overflow and no clipped content. Post sign in screens are not reachable, so responsive behaviour past the gate is still unproven.
+10. The mobile 390 invalid email probe passed with the same message as desktop. Screenshot run8-user-mobile-390-invalid-email.png.
+
+### Round 2 status
+
+PARTIAL. The app now renders in the browser and the auth gate passes live, which round 1 could not do at all. Everything past sign in is still blocked on DF02, which only the owner can fix by registering a web app in the Firebase console and replacing the placeholders in `lib/firebase_options.dart` with real values. No value was invented. The next round reruns UG02 to UG25 in full once DF02 is fixed and QA accounts exist.

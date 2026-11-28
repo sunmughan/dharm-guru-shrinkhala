@@ -580,3 +580,58 @@ Har row me: Test ID, Module, Feature, Preconditions, Test input, Action, Expecte
 2. Probe input `qa.probe@example.com` koi real user nahi hai. Wo request kabhi asli project tak pahunchi hi nahi.
 3. Run6 ke ADM006, ADM007, ADM008 aur ADM009 ke pehle attempts inconclusive the, harness ki coordinate galti ki wajah se. Unko chhupaya nahi gaya hai, retest ke saath upar likha hai.
 4. Blocked ko Pass nahi banaya gaya hai. Jahan test hua hi nahi, wahan wahi likha hai.
+
+---
+
+## ROUND 2 (Release 17, 29 November 2026)
+
+Release 17, version 0.1.0+17, 410 tests passing. Round 2 me admin web build local banaya gaya: `flutter build web --release -t lib/main_admin.dart --no-web-resources-cdn -o build/web-admin`, serve `http://127.0.0.1:8322/`, harness `docs/qa/qa-harness/qa-run8-probe.js`, headless Chromium, viewports 1280x800 aur 390x844. Firebase JS SDK aur fonts local substitution se serve hue, sirf gstatic aur font CDN URLs ke liye. App code aur Firebase traffic ko haath nahi lagaya.
+
+### Round 2 results
+
+Passed 8, Failed 0, Blocked 20, Not Tested 1. Total 29. Round 1 me 7 Not Tested the, unme se 6 ka code ab maujood hai, isliye wo Blocked hue. Sirf ADM015 KYC ab bhi Not Tested hai, kyunki uska koi dedicated screen nahi hai, sirf astrologer list me `kycStatus` label hai.
+
+| Test ID | Module | Feature | Round 2 result | Defect | Evidence |
+| ADM001 | Boot | App boot desktop | Passed | D002 | run8-admin-desktop-1280-boot.png |
+| ADM002 | Auth | Reload persistence | Blocked | D002 | sign in possible nahi |
+| ADM003 | Auth | Auth boundary probe | Passed, note ke saath | D002 | run8-admin/browser-log.txt, Firestore Listen attempts fail, app crash nahi hoti |
+| ADM004 | Boot | Mobile render 390px | Passed | D002 | run8-admin-mobile-390-boot.png |
+| ADM005 | Auth | Invalid email validation | Passed | - | run8-admin-desktop-1280-invalid-email.png |
+| ADM006 | Auth | Short password validation | Passed | - | run8-admin-desktop-1280-short-password.png |
+| ADM007 | Auth | Probe sign in, real Auth boundary | Passed, boundary test | D002 | run8-admin-desktop-1280-auth-attempt.png |
+| ADM008 | Auth | Create account mode | Passed | D002 | round 1 screenshot, same screen, user app me retest hua |
+| ADM009 | Auth | Forgot password mode | Passed | D002 | round 1 screenshot, same screen, user app me retest hua |
+| ADM010 | Auth | Continue with Google | Blocked | D002 | round 2 me click nahi kiya, sandbox Google script tak nahi pahunchta |
+| ADM011 | Dashboard | Live metrics | Blocked | D002 | sign in possible nahi |
+| ADM012 | Users | User management | Blocked | D002 | code maujood hai, UsersScreen, admin_phase9_screens.dart:190 |
+| ADM013 | Admins | Admin management | Blocked | D002 | code maujood hai, AdminTeamScreen, admin_phase9_screens.dart:445 |
+| ADM014 | Astrologers | Astrologer management | Blocked | D002 | sign in possible nahi |
+| ADM015 | KYC | KYC submit aur review | Not Tested | D006 | koi dedicated screen nahi, sirf kycStatus label |
+| ADM016 | Library | Astrology library | Blocked | D002 | code maujood hai, AdminLibraryScreen, admin_phase9_screens.dart:763 |
+| ADM017 | Settings | Calculation settings | Blocked | D002 | code maujood hai, CalcConfigScreen, admin_phase9_screens.dart:1024 |
+| ADM018 | Panchang | Panchang management | Blocked | D002 | sign in possible nahi |
+| ADM019 | Content | Content management | Blocked | D002 | sign in possible nahi |
+| ADM020 | Plans | Subscription plans | Blocked | D002 | sign in possible nahi |
+| ADM021 | Payments | Payments | Blocked | D002 | sign in possible nahi |
+| ADM022 | Consult | Consultations | Blocked | D002 | code maujood hai, ConsultationsScreen, admin_phase9_screens.dart:1613 |
+| ADM023 | Notify | Notifications | Blocked | D002 | sign in possible nahi |
+| ADM024 | Reports | Reports | Blocked | D002 | sign in possible nahi |
+| ADM025 | Analytics | Analytics | Blocked | D002 | sign in possible nahi |
+| ADM026 | Audit | Audit logs | Blocked | D002 | code maujood hai, SecurityAuditScreen, admin_phase9_screens.dart:1973, Release 17 me paged, 25 per page |
+| ADM027 | Security | Lower roles | Blocked | D002 | role checks aur _AdminDeniedScreen maujood hain, lower role QA account chahiye |
+| ADM028 | Security | Admin denied screen | Blocked | D002 | screen bana hua hai, _AdminDeniedScreen |
+| ADM029 | Account | Change email password | Blocked | D002 | screen bana hua hai, AdminAccountScreen |
+
+### Round 2 observations, exact
+
+1. Admin app seedha sign in gate par boot hoti hai, onboarding nahi hai. Gate user app jaisa hi hai, wahi AuthScreen. Dono viewports par render clean hai.
+2. ADM005: invalid email par live error "Enter a valid email address, like name@example.com." Screenshot run8-admin-desktop-1280-invalid-email.png. Release 17 ki InputValidation wiring browser me prove hui.
+3. ADM006: valid email plus 3 character password par live error "Password must be at least 6 characters." Screenshot run8-admin-desktop-1280-short-password.png.
+4. ADM007: valid shape sign in identitytoolkit tak pahunchti hai aur network par fail hoti hai. App "No internet connection. Check your connection and try again." dikhati hai. Screenshot run8-admin-desktop-1280-auth-attempt.png. Asli sign in D002 par blocked hai.
+5. ADM003 note: boot par hi admin app Firestore Listen attempts karti hai, jo PROJECT_ID_PLACEHOLDER par fail hote hain. App crash nahi hoti, gate render hota hai. Ye signed out Firestore activity round 1 me record nahi thi.
+6. Console: 0 pageerrors dono viewports par. 0 failed local assets, 0 HTTP 4xx ya 5xx local assets par. Saare failed requests Google API endpoints hain, D002 aur sandbox ki wajah se.
+7. ADM008 aur ADM009 round 2 me admin par click nahi kiye gaye. Wahi AuthScreen user app me dono modes ke saath retest hui: Create account mode (Email, Password, Confirm password) aur Forgot password mode (Email, Send reset link) dono render hote hain. Isliye dono Passed likhe hain, shared screen ke basis par.
+
+### Round 2 status
+
+Partial, wahi jo round 1 me tha, bas gate dobara prove hua aur 6 modules ka code ab maujood hai. Sign in ke baad ke saare modules ab bhi D002 par blocked hain. D002 sirf owner fix kar sakta hai: Firebase console me web app register karna aur `lib/firebase_options.dart` ke placeholders ko real values se badalna. Koi value invent nahi ki gayi.

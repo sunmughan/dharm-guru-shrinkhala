@@ -511,6 +511,40 @@ void main() {
       );
       expect(find.text('No audit entries yet'), findsOneWidget);
     });
+
+    testWidgets('loads audit entries 25 at a time',
+        (WidgetTester tester) async {
+      final FakeFirebaseFirestore fake = FakeFirebaseFirestore();
+      final FirestoreService service = FirestoreService(firestore: fake);
+      final DateTime base = DateTime.now();
+      for (int i = 0; i < 30; i++) {
+        await fake.collection('audit_logs').doc('log$i').set(
+          <String, Object?>{
+            'actor': 'owner',
+            'action': 'audit_action_$i',
+            'target': 'u$i',
+            'detail': 'Entry $i.',
+            'status': 'recorded',
+            'createdAt': Timestamp.fromDate(
+              base.subtract(Duration(minutes: i)),
+            ),
+          },
+        );
+      }
+      await _pump(
+        tester,
+        SecurityAuditScreen(firestore: service, auth: _Phase9Auth()),
+      );
+      expect(find.textContaining('audit_action_'), findsNWidgets(25));
+      expect(find.text('Load more'), findsOneWidget);
+      // The button sits below 25 tiles, off the test
+      // viewport: scroll it into view before tapping.
+      await tester.ensureVisible(find.text('Load more'));
+      await tester.tap(find.text('Load more'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('audit_action_'), findsNWidgets(30));
+      expect(find.text('Load more'), findsNothing);
+    });
   });
 }
 
