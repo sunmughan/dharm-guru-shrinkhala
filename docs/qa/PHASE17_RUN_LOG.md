@@ -47,9 +47,13 @@ BASELINE_REPORT.md, FIREBASE_SECURITY_REPORT.md, LIBRARY_COMPATIBILITY_REPORT.md
 
 ## CI and build (section 21)
 
-Build commit: (recorded in the docs follow-up commit after push).
-CI run: (recorded in the docs follow-up commit after the run is watched).
-APK SHA256s: (recorded in the docs follow-up commit after the CI APKs are downloaded and verified with sha256sum plus apksigner).
+Build commit: 66e6a3613c16cc0fb43b3f542b533001e3da85fa (Release 17, version 0.1.0+17).
+CI run: 46193232197, SUCCESS. All 6 jobs green: analyze 1m35s, rules-gate 4s, build-apk 9m42s, build-web 1m55s, format 44s, build-ios 14m37s.
+Docs follow-up commit: (this run log was updated in the follow-up commit; see git log).
+APK SHA256s, verified firsthand with sha256sum plus apksigner (both signed with the permanent release key, CN=Dharm Guru Shrinkhala, O=Codeair Software Solutions, signer SHA-1 d91a02840dfef582d33e3e9c215a77d273d789a3):
+- User app: com.codeair.dharm_guru_shrinkhala, versionCode 17, versionName 0.1.0, 65,016,697 bytes, SHA256 ecc5ad90251418f9f6098849bbc49ebe792371e39ada8f3ab71a514d8b4539dd, local copy ~/workspace/dharm-guru-release-17/user/app-user-release.apk.
+- Admin app: com.codeair.dharm_guru_shrinkhala.admin, versionCode 17, versionName 0.1.0, 56,610,521 bytes, SHA256 48bca8cd741ca303857519a2563b9b6e7cb226be5b11d5262be82643fb7b7d09, local copy ~/workspace/dharm-guru-release-17/admin/app-admin-release.apk.
+No APK was uploaded or shared anywhere. Links need the owner approval.
 
 ## Acceptance (section 23)
 

@@ -19,7 +19,7 @@ PARTIAL RELEASE. The code, the tests, the browser gate and the reports are compl
 | Rules static audit | RULES-01 to RULES-08 pass |
 | Emulator rules tests | BLOCKED, 0 of 9 executed |
 | Web builds | User and admin both build locally and render |
-| CI | To be recorded in PHASE17_RUN_LOG.md after push |
+| CI | Run 46193232197, SUCCESS, all 6 jobs green (analyze, rules-gate, build-apk, build-web, format, build-ios) |
 
 ## Reports in this release
 

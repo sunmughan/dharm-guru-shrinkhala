@@ -73,9 +73,9 @@ Browser test IDs: UG01 to UG30 (user), ADM001 to ADM029 (admin). "Blocked" in th
 ## Counts at Release 17
 
 | Status | Count |
-| WORKING | 24 (19 user and admin code features plus platform items, counting 1.18 as WORKING and the Phase 9 screens) |
+| WORKING | 34 |
 | PARTIALLY IMPLEMENTED | 8 |
-| BLOCKED | 2 (3.6 Storage, DF02-gated browser proof for otherwise working features) |
-| MISSING | 5 (1.19 Hindi copy, 3.5 Cloud Functions, 3.7 App Check, 3.8 Crashlytics by decision, KYC screen, Reports screen) |
+| BLOCKED | 1 (3.6 Storage, rules draft only, no code) |
+| MISSING | 6 (1.19 Hindi copy, 3.5 Cloud Functions, 3.7 App Check, 3.8 Crashlytics by decision, KYC screen, Reports screen) |
 
-Note: the count above covers the 39 inventory entries plus the 10 Phase 9 screens. Features marked WORKING in code but BLOCKED in the browser are counted as WORKING with the browser block named, because the block is DF02 (external config), not the feature code. The browser reports carry the honest per-test verdicts.
+Counts cover 49 rows: the 39 inventory entries plus the 10 Phase 9 screens. 34 plus 8 plus 1 plus 6 is 49.

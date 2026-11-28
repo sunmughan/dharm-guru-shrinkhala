@@ -2,7 +2,7 @@
 
 Date: 29 November 2026. Release 17, version 0.1.0+17.
 Repo: sunmughan/dharm-guru-shrinkhala, public.
-Build commit: recorded in the docs follow-up commit (see the note at the end of this file).
+Build commit: 66e6a3613c16cc0fb43b3f542b533001e3da85fa (Release 17, version 0.1.0+17).
 Master order: 25 sections, Phases 0 to 12. There are no Phases 13, 14 or 15.
 
 ## 1. What existed before implementation
@@ -75,7 +75,7 @@ Round 2, Release 17 build, same harness. 8 passed, 0 failed, 20 blocked, 1 not t
 
 ## 12. GitHub CI results
 
-CI run: recorded in `docs/qa/PHASE17_RUN_LOG.md` after the run is watched. Jobs: analyze, format, rules-gate, build-apk, build-web, build-ios in `.github/workflows/flutter-analyze.yml`, plus build-web-admin in `.github/workflows/qa-web-build.yml`. Release 16 CI was green on all 6 jobs. Release 17 CI status is recorded after push; the APK SHA256s are verified with sha256sum plus apksigner in the run log.
+CI run 46193232197 on build commit 66e6a36, SUCCESS. All 6 jobs green: analyze 1m35s, rules-gate 4s, build-apk 9m42s, build-web 1m55s, format 44s, build-ios 14m37s. The analyze job runs the full suite (410 tests pass). APKs verified firsthand: user app SHA256 ecc5ad90251418f9f6098849bbc49ebe792371e39ada8f3ab71a514d8b4539dd, admin app SHA256 48bca8cd741ca303857519a2563b9b6e7cb226be5b11d5262be82643fb7b7d09, both versionCode 17, both signed with the permanent release key (signer SHA-1 d91a02840dfef582d33e3e9c215a77d273d789a3). Local copies at ~/workspace/dharm-guru-release-17/user/app-user-release.apk and ~/workspace/dharm-guru-release-17/admin/app-admin-release.apk. No APK uploaded or shared.
 
 ## 13. Build artifact locations
 
@@ -125,4 +125,4 @@ Release: Automated tests pass: MET (410). Both local Flutter Web release builds 
 
 ## Build commit note
 
-This summary was written before the push. The build commit SHA and the CI run number are recorded in `docs/qa/PHASE17_RUN_LOG.md` in the docs follow-up commit, which also updates this file with the exact SHA. The APK SHA256s are verified there with sha256sum plus apksigner. No APK link is shared anywhere in this summary.
+Build commit 66e6a3613c16cc0fb43b3f542b533001e3da85fa, CI run 46193232197 SUCCESS (all 6 jobs green). The APK SHA256s are recorded in `docs/qa/PHASE17_RUN_LOG.md` and in section 12 above, verified with sha256sum plus apksigner. This file was updated with the exact SHA in the docs follow-up commit. No APK link is shared anywhere in this summary.
