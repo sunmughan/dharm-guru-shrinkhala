@@ -51,9 +51,8 @@ New cases, counted from the test files:
 | `test/security_rules_test.dart` | 8 | RULES-01 to RULES-08 |
 | Total new | 50 | |
 
-Expected total after merge: 355 + 50 = 405. CI run number and the real
-count are recorded in the run log once the CI run lands; the number above
-is the file count, not a CI result.
+Confirmed total after merge: 355 + 50 = 405, verified in the main CI
+run log ("405 tests passed", run `46185337648`).
 
 ## 4. Deliberately NOT taken from origin/phase1218-ci
 
@@ -113,11 +112,16 @@ is the file count, not a CI result.
 
 ## 7. Verification evidence
 
-* CI run: recorded in the run log after the merge PR run lands.
-* `flutter analyze`: clean in CI, per the run log.
-* Test count: 405 expected (355 baseline + 50 new), confirmed from the
-  CI log in the run log.
-* APK fingerprints: from the CI build job log in the run log, checked
-  against the permanent release key SHA-1
-  D9:1A:02:84:0D:FE:F5:82:D3:3E:3E:9C:21:5A:77:D2:73:D7:89:A3.
+Verified firsthand with `gh` on 29 November 2026. Full record in
+`docs/qa/PHASE12_RUN_LOG.md`.
+
+* Main HEAD `6b0326264c338b336700ed94b06a81d5a76063c9`, merge of PR #7.
+* Main CI run `46185337648`: conclusion success, all 6 jobs success
+  (analyze, format, rules-gate, build-web, build-apk, build-ios).
+* `flutter analyze`: "No issues found! (ran in 8.7s)" on the main run.
+* Test count: 405 passed on the main run (355 baseline + 50 new).
+* APK fingerprints, from the main run build-apk log: user APK and admin
+  APK both subject C=IN, O=Codeair Software Solutions, CN=Dharm Guru
+  Shrinkhala, SHA-1 D9:1A:02:84:0D:FE:F5:82:D3:3E:3E:9C:21:5A:77:D2:73:D7:89:A3.
+  Firebase dex check passed for both APKs.
 * No APK was uploaded or shared anywhere in this phase.
