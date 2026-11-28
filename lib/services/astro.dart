@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../core/performance.dart';
 import '../models/kundli.dart';
 import '../models/panchang.dart';
 
@@ -991,7 +992,41 @@ class KundliResult {
 class KundliCalculator {
   KundliCalculator._();
 
+  /// Bounded memo cache: the calculation is pure, so the same
+  /// birth inputs always give the same chart. The key carries
+  /// only date, time, place text, coordinates and the time
+  /// known flag, never a name or any other personal data.
+  static final MemoCache<String, KundliResult> _cache =
+      MemoCache<String, KundliResult>(maxEntries: 64);
+
+  /// Clears the calculation cache. Tests use this so one test
+  /// never sees another test's cached chart.
+  static void clearCache() => _cache.clear();
+
   static KundliResult calculate({
+    required DateTime birthLocal,
+    required String placeText,
+    bool timeKnown = true,
+    double? latitude,
+    double? longitude,
+  }) {
+    final String key =
+        '${birthLocal.toIso8601String()}|$placeText|$timeKnown|'
+        '$latitude|$longitude';
+    final KundliResult? cached = _cache.get(key);
+    if (cached != null) return cached;
+    final KundliResult result = _calculate(
+      birthLocal: birthLocal,
+      placeText: placeText,
+      timeKnown: timeKnown,
+      latitude: latitude,
+      longitude: longitude,
+    );
+    _cache.put(key, result);
+    return result;
+  }
+
+  static KundliResult _calculate({
     required DateTime birthLocal,
     required String placeText,
     bool timeKnown = true,
@@ -1220,7 +1255,27 @@ double localSiderealTimeHours(DateTime utc, double longitudeDeg) {
 class PanchangCalculator {
   PanchangCalculator._();
 
+  /// Same bounded memo cache as KundliCalculator. The key
+  /// carries only the date and the place name and coordinates.
+  static final MemoCache<String, Panchang> _cache =
+      MemoCache<String, Panchang>(maxEntries: 64);
+
+  /// Clears the calculation cache. Tests use this so one test
+  /// never sees another test's cached panchang.
+  static void clearCache() => _cache.clear();
+
   static Panchang forDate(DateTime day, AstroPlace place) {
+    final String key =
+        '${day.year}-${day.month}-${day.day}|${place.name}|'
+        '${place.latitude}|${place.longitude}';
+    final Panchang? cached = _cache.get(key);
+    if (cached != null) return cached;
+    final Panchang result = _forDate(day, place);
+    _cache.put(key, result);
+    return result;
+  }
+
+  static Panchang _forDate(DateTime day, AstroPlace place) {
     final DateTime noon =
         DateTime(day.year, day.month, day.day, 12);
     final DateTime utcNoon = noon.subtract(

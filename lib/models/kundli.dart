@@ -27,6 +27,30 @@ class BirthDetails {
   /// back to the city list for the place text.
   final double? latitude;
   final double? longitude;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'name': name,
+    'dateOfBirth': dateOfBirth,
+    'timeOfBirth': timeOfBirth,
+    'placeOfBirth': placeOfBirth,
+    'rashi': rashi,
+    'nakshatra': nakshatra,
+    'tithiAtBirth': tithiAtBirth,
+    'latitude': latitude,
+    'longitude': longitude,
+  };
+
+  static BirthDetails fromJson(Map<String, dynamic> json) => BirthDetails(
+    name: json['name'] as String? ?? '',
+    dateOfBirth: json['dateOfBirth'] as String? ?? '',
+    timeOfBirth: json['timeOfBirth'] as String? ?? '',
+    placeOfBirth: json['placeOfBirth'] as String? ?? '',
+    rashi: json['rashi'] as String? ?? '',
+    nakshatra: json['nakshatra'] as String? ?? '',
+    tithiAtBirth: json['tithiAtBirth'] as String? ?? '',
+    latitude: (json['latitude'] as num?)?.toDouble(),
+    longitude: (json['longitude'] as num?)?.toDouble(),
+  );
 }
 
 class PlanetDetail {
@@ -51,6 +75,26 @@ class PlanetDetail {
   /// degree strings above are views of this one number, so
   /// divisional charts and dignity never re parse text.
   final double longitude;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'name': name,
+    'rashi': rashi,
+    'bhava': bhava,
+    'degree': degree,
+    'swami': swami,
+    'note': note,
+    'longitude': longitude,
+  };
+
+  static PlanetDetail fromJson(Map<String, dynamic> json) => PlanetDetail(
+    name: json['name'] as String? ?? '',
+    rashi: json['rashi'] as String? ?? '',
+    bhava: json['bhava'] as String? ?? '',
+    degree: json['degree'] as String? ?? '',
+    swami: json['swami'] as String? ?? '',
+    note: json['note'] as String? ?? '',
+    longitude: (json['longitude'] as num?)?.toDouble() ?? 0.0,
+  );
 }
 
 /// Planet abbreviations used in the chart and the planet list,
