@@ -80,3 +80,11 @@ Do not invent API keys or config values. Run `flutterfire configure` and use the
 ## Repo
 
 Private repo: https://github.com/sunmughan/dharm-guru-shrinkhala
+
+---
+
+## Author
+
+**Sunmughan Swamy** — Founder and CEO, [Codeair Software Solutions](https://codeair.tech)
+
+GitHub: https://github.com/sunmughan
