@@ -361,13 +361,13 @@ jobs:
             set -- $spec
             java -jar /tmp/bundletool.jar validate --bundle="$1"
             test "$(java -jar /tmp/bundletool.jar dump manifest --bundle="$1" --xpath=/manifest/@package)" = "$2"
-            test "$(java -jar /tmp/bundletool.jar dump manifest --bundle="$1" --xpath=/manifest/@android:versionCode)" = "17"
+            test "$(java -jar /tmp/bundletool.jar dump manifest --bundle="$1" --xpath=/manifest/@android:versionCode)" = "18"
             jarsigner -verify "$1" | grep -q 'jar verified'
             if jarsigner -verify -verbose -certs "$1" | grep -q 'Android Debug'; then
               echo "ERROR: $1 is signed with a debug key, not the permanent release key."
               exit 1
             fi
-            echo "$1 verified: package $2, versionCode 17, release signed."
+            echo "$1 verified: package $2, versionCode 18, release signed."
           done
       - name: Upload user AAB
         uses: actions/upload-artifact@v4
