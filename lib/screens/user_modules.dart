@@ -1188,26 +1188,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onChanged: (bool v) => _toggle(NotificationPrefs.consultKey, v),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                _sectionTitle(context, 'Spiritual Audio & Sound'),
-                ValueListenableBuilder<bool>(
-                  valueListenable: SoundService.instance.bgmNotifier,
-                  builder: (BuildContext context, bool bgmOn, _) {
-                    return SwitchListTile(
-                      title: const Text('Spiritual ambient BGM'),
-                      subtitle: const Text('432 Hz tanpura meditation drone'),
-                      value: bgmOn,
-                      onChanged: (bool v) =>
-                          SoundService.instance.setBgmEnabled(v),
-                    );
-                  },
-                ),
+                _sectionTitle(context, 'Touch & Haptics'),
                 ValueListenableBuilder<bool>(
                   valueListenable: SoundService.instance.sfxNotifier,
-                  builder: (BuildContext context, bool sfxOn, _) {
+                  builder: (BuildContext context, bool hapticOn, _) {
                     return SwitchListTile(
-                      title: const Text('Sacred bell chimes'),
-                      subtitle: const Text('Soft chime on taps & chart reveals'),
-                      value: sfxOn,
+                      title: const Text('Haptic feedback'),
+                      subtitle: const Text(
+                        'Low-intensity vibration on taps & chart reveals',
+                      ),
+                      value: hapticOn,
                       onChanged: (bool v) =>
                           SoundService.instance.setSfxEnabled(v),
                     );

@@ -171,7 +171,7 @@ service cloud.firestore {
           (request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds || isOwner());
         allow create: if request.auth != null &&
           request.resource.data.senderId == request.auth.uid &&
-          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;
+          (request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds || isOwner());
       }
     }
   }

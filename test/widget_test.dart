@@ -949,7 +949,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'No astrologer has joined yet. Your messages are saved here and the astrologer will reply once added.',
+        'Hans Ojha has not joined the chat yet. Your messages are saved here.',
       ),
       findsOneWidget,
     );
@@ -959,6 +959,27 @@ void main() {
     expect(find.text('Hello'), findsOneWidget);
     expect(chat.sent.length, 1);
     expect(chat.sent.first.text, 'Hello');
+  });
+
+  testWidgets('Horoscope screen auto-generates daily horoscope without admin',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: HoroscopeScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No horoscope published yet.'), findsNothing);
+    expect(find.text('Career'), findsOneWidget);
+    await tester.tap(find.text('Simha'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rashi: Simha'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Daily Horoscope Notification'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Daily Horoscope Notification'), findsOneWidget);
   });
 
   testWidgets('Admin gate denies a signed in non owner',

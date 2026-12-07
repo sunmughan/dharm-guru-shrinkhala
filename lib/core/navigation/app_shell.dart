@@ -8,9 +8,12 @@ import '../../screens/auth_screen.dart';
 import '../../screens/screens.dart';
 import '../../services/auth_service.dart';
 import '../../services/calc_config_resolver.dart';
+import '../../services/daily_horoscope.dart';
 import '../../services/sound_service.dart';
 import '../../services/firebase_service.dart';
 import '../../services/firestore_service.dart';
+import '../../services/notification_deep_link.dart';
+import '../../services/notification_prefs.dart';
 import '../../services/notification_service.dart';
 
 /// SharedPreferences key that remembers the user saw onboarding.
@@ -82,7 +85,11 @@ class _AppShellState extends State<AppShell> {
     if (await FirebaseService.notificationPromptShown()) {
       // Prompt already shown on an earlier launch: no dialog,
       // but the token still needs storing for this user.
-      await NotificationService.initialise(uid: _auth.currentUserId);
+      await NotificationService.initialise(
+        uid: _auth.currentUserId,
+        onDeepLink: _handleDeepLink,
+      );
+      await _scheduleDailyHoroscopeAlert();
       return;
     }
     if (!mounted) {
@@ -117,7 +124,78 @@ class _AppShellState extends State<AppShell> {
     }
     // Token is fetched and stored only when the user allowed
     // notifications, the service checks authorisation itself.
-    await NotificationService.initialise(uid: _auth.currentUserId);
+    await NotificationService.initialise(
+      uid: _auth.currentUserId,
+      onDeepLink: _handleDeepLink,
+    );
+    await _scheduleDailyHoroscopeAlert();
+  }
+
+  Future<void> _scheduleDailyHoroscopeAlert() async {
+    try {
+      if (!await NotificationPrefs.dailyEnabled()) return;
+      String rashi = DailyHoroscopeEngine.todayTransit().moonRashi;
+      String timeHHmm = '06:00';
+      final String? uid = _auth.currentUserId;
+      if (uid != null) {
+        final Map<String, dynamic>? profile =
+            await _firestore.getUserProfile(uid);
+        final String? savedRashi =
+            DailyHoroscopeEngine.normalizeRashi(profile?['rashi'] as String?);
+        if (savedRashi != null) rashi = savedRashi;
+        final String? savedTime = profile?['dailyAlertTime'] as String?;
+        if (savedTime != null && savedTime.contains(':')) {
+          timeHHmm = savedTime;
+        }
+      }
+      await NotificationService.scheduleDailyHoroscope(
+        rashi: rashi,
+        timeHHmm: timeHHmm,
+      );
+    } catch (_) {}
+  }
+
+  void _handleDeepLink(NotificationDeepLink link) {
+    if (!mounted) return;
+    switch (link.target) {
+      case NotificationTarget.horoscope:
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => HoroscopeScreen(
+              firestore: _firestore,
+              authService: _auth,
+            ),
+          ),
+        );
+        break;
+      case NotificationTarget.panchang:
+        _goToTab(2);
+        break;
+      case NotificationTarget.consult:
+        _goToTab(3);
+        break;
+      case NotificationTarget.chat:
+        _goToTab(3);
+        final String? uid = _auth.currentUserId;
+        if (uid != null && (link.chatId?.isNotEmpty ?? false)) {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ChatScreen(
+                chatId: link.chatId!,
+                title: 'Chat with Hans Ojha',
+                currentUserId: uid,
+                senderRole: 'user',
+                astrologerName: 'Hans Ojha',
+                firestore: _firestore,
+              ),
+            ),
+          );
+        }
+        break;
+      case NotificationTarget.home:
+        _goToTab(0);
+        break;
+    }
   }
 
   void _goToTab(int index) {

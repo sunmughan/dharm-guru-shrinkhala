@@ -2053,7 +2053,19 @@ class AdminChatsScreen extends StatelessWidget {
             if (!snap.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
-            final List<Map<String, dynamic>> docs = snap.data!;
+            final List<Map<String, dynamic>> docs =
+                List<Map<String, dynamic>>.from(snap.data!);
+            docs.sort((Map<String, dynamic> a, Map<String, dynamic> b) {
+              final Object? at = a['lastMessageAt'];
+              final Object? bt = b['lastMessageAt'];
+              final int ams = at is Timestamp
+                  ? at.millisecondsSinceEpoch
+                  : 0;
+              final int bms = bt is Timestamp
+                  ? bt.millisecondsSinceEpoch
+                  : 0;
+              return bms.compareTo(ams);
+            });
             if (docs.isEmpty) {
               return const _Empty(
                 title: 'No chats yet',
@@ -2068,10 +2080,6 @@ class AdminChatsScreen extends StatelessWidget {
                               <dynamic>[])
                           .map((dynamic e) => e.toString())
                           .toList();
-                  // Phase 10: a chat assigned to Hans Ojha
-                  // shows his name with the user it belongs
-                  // to, so the admin sees the routing at a
-                  // glance. Unassigned chats show the user.
                   final String astrologerName =
                       str(doc, 'astrologerName');
                   final String userId = participants.isEmpty
@@ -2099,7 +2107,7 @@ class AdminChatsScreen extends StatelessWidget {
                                   currentUserId: uid,
                                   senderRole: 'admin',
                                   astrologerName: astrologerName.isEmpty
-                                      ? null
+                                      ? 'Hans Ojha'
                                       : astrologerName,
                                   firestore: firestore,
                                 ),

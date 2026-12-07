@@ -13,9 +13,11 @@ import '../models/panchang.dart';
 import '../models/remedies.dart';
 import '../services/astro.dart';
 import '../services/calc_config_resolver.dart';
+import '../services/daily_horoscope.dart';
 import '../services/divisional.dart';
 import '../services/horoscope_periods.dart';
 import '../services/notification_prefs.dart';
+import '../services/notification_service.dart';
 import '../services/auth_service.dart';
 import '../services/chat_service.dart';
 import '../services/dasha_detail.dart';
@@ -594,6 +596,7 @@ class HomeScreen extends StatelessWidget {
           ),
           _HomeHoroscopeCard(
             firestore: firestore,
+            profileFuture: profileFuture,
             onTap: () {
               Navigator.of(context).push(
                 CosmicPageRoute<void>(
@@ -984,44 +987,80 @@ class _HomeKundliCard extends StatelessWidget {
 /// published for today, from the admin panel. Never a dead
 /// placeholder line pretending the feature works.
 class _HomeHoroscopeCard extends StatelessWidget {
-  const _HomeHoroscopeCard({required this.firestore, required this.onTap});
+  const _HomeHoroscopeCard({
+    required this.firestore,
+    required this.profileFuture,
+    required this.onTap,
+  });
 
   final FirestoreService? firestore;
+  final Future<Map<String, dynamic>?>? profileFuture;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    if (firestore == null) {
-      return _HomeCard(
-        title: 'Daily Horoscope',
-        body: 'No horoscope published yet today.',
-        icon: Icons.wb_sunny,
-        onTap: onTap,
-      );
-    }
-    return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: firestore!.watchDocs('horoscopes'),
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: profileFuture,
       builder: (
         BuildContext context,
-        AsyncSnapshot<List<Map<String, dynamic>>> snap,
+        AsyncSnapshot<Map<String, dynamic>?> psnap,
       ) {
-        String body = 'No horoscope published yet today.';
-        if (snap.hasData) {
-          final List<Map<String, dynamic>> published = snap.data!
-              .where((Map<String, dynamic> d) => str(d, 'status') == 'published')
-              .toList();
-          if (published.isNotEmpty) {
-            published.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
-                str(b, 'date').compareTo(str(a, 'date')));
-            final Map<String, dynamic> doc = published.first;
-            body = "Today's horoscope for ${str(doc, 'rashi')} is ready.";
-          }
+        final String? savedRashi = DailyHoroscopeEngine.normalizeRashi(
+          psnap.data?['rashi'] as String?,
+        );
+        final String fallbackRashi =
+            savedRashi ?? DailyHoroscopeEngine.todayTransit().moonRashi;
+        final DailyHoroscopeReading generated =
+            DailyHoroscopeEngine.forRashi(rashi: fallbackRashi);
+
+        if (firestore == null) {
+          return _HomeCard(
+            title: 'Daily Horoscope • ${generated.rashi}',
+            body: generated.summary,
+            icon: Icons.wb_sunny,
+            onTap: onTap,
+          );
         }
-        return _HomeCard(
-          title: 'Daily Horoscope',
-          body: body,
-          icon: Icons.wb_sunny,
-          onTap: onTap,
+        return StreamBuilder<List<Map<String, dynamic>>>(
+          stream: firestore!.watchDocs('horoscopes'),
+          builder: (
+            BuildContext context,
+            AsyncSnapshot<List<Map<String, dynamic>>> snap,
+          ) {
+            String title = 'Daily Horoscope • ${generated.rashi}';
+            String body = generated.summary;
+            if (snap.hasData) {
+              final List<Map<String, dynamic>> published = snap.data!
+                  .where((Map<String, dynamic> d) =>
+                      str(d, 'status') == 'published')
+                  .toList();
+              if (published.isNotEmpty) {
+                published.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
+                    str(b, 'date').compareTo(str(a, 'date')));
+                final Map<String, dynamic> doc = published.firstWhere(
+                  (Map<String, dynamic> d) =>
+                      savedRashi != null &&
+                      str(d, 'rashi').trim().toLowerCase() ==
+                          savedRashi.toLowerCase(),
+                  orElse: () => published.first,
+                );
+                final String docRashi = str(doc, 'rashi');
+                final String docSummary = str(doc, 'summary');
+                if (docRashi.isNotEmpty) {
+                  title = 'Daily Horoscope • $docRashi';
+                }
+                if (docSummary.isNotEmpty) {
+                  body = docSummary;
+                }
+              }
+            }
+            return _HomeCard(
+              title: title,
+              body: body,
+              icon: Icons.wb_sunny,
+              onTap: onTap,
+            );
+          },
         );
       },
     );
@@ -1108,21 +1147,6 @@ class _HomeGreeting extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          ValueListenableBuilder<bool>(
-            valueListenable: SoundService.instance.bgmNotifier,
-            builder: (BuildContext context, bool bgmOn, _) {
-              return IconButton(
-                tooltip: bgmOn ? 'Mute spiritual BGM' : 'Play spiritual BGM',
-                onPressed: () => SoundService.instance.toggleBgm(),
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.14),
-                  foregroundColor: Colors.white,
-                ),
-                icon: Icon(bgmOn ? Icons.music_note : Icons.music_off),
-              );
-            },
-          ),
-          const SizedBox(width: 4),
           IconButton(
             onPressed: () {
               SoundService.instance.playTap();
@@ -2010,6 +2034,8 @@ class HoroscopeScreen extends StatefulWidget {
 
 class _HoroscopeScreenState extends State<HoroscopeScreen> {
   String _period = 'daily';
+  String? _selectedRashi;
+  bool _dailyAlertsOn = true;
   Future<Map<String, dynamic>?>? _profileFuture;
 
   @override
@@ -2019,6 +2045,26 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
     _profileFuture = widget.firestore != null && uid != null
         ? widget.firestore!.getUserProfile(uid)
         : Future<Map<String, dynamic>?>.value(null);
+    _loadAlertPref();
+  }
+
+  Future<void> _loadAlertPref() async {
+    try {
+      final bool enabled = await NotificationPrefs.dailyEnabled();
+      if (!mounted) return;
+      setState(() => _dailyAlertsOn = enabled);
+    } catch (_) {}
+  }
+
+  Future<void> _toggleDailyAlert(bool enabled, String rashi) async {
+    setState(() => _dailyAlertsOn = enabled);
+    await NotificationPrefs.setEnabled(NotificationPrefs.dailyKey, enabled);
+    if (enabled) {
+      await NotificationService.scheduleDailyHoroscope(rashi: rashi);
+      await NotificationService.showDailyHoroscopeNow(rashi: rashi);
+    } else {
+      await NotificationService.cancelDailyHoroscope();
+    }
   }
 
   String _periodText(AppUserProfile? profile) {
@@ -2043,69 +2089,112 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final FirestoreService? firestore = widget.firestore;
-    if (firestore == null) {
-      return const _HoroscopeNotReady();
-    }
+    final Stream<List<Map<String, dynamic>>> stream = widget.firestore != null
+        ? widget.firestore!.watchDocs('horoscopes')
+        : Stream<List<Map<String, dynamic>>>.value(<Map<String, dynamic>>[]);
+
     return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: firestore.watchDocs('horoscopes'),
+      stream: stream,
       builder: (
         BuildContext context,
         AsyncSnapshot<List<Map<String, dynamic>>> snap,
       ) {
-        if (snap.hasError) {
-          return const _HoroscopeNotReady();
-        }
-        if (!snap.hasData) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
-        final List<Map<String, dynamic>> published = snap.data!
-            .where((Map<String, dynamic> d) => str(d, 'status') == 'published')
-            .toList();
-        if (published.isEmpty && _period == 'daily') {
-          return const _HoroscopeNotReady();
-        }
+        final List<Map<String, dynamic>> published = snap.hasData
+            ? snap.data!
+                .where((Map<String, dynamic> d) =>
+                    str(d, 'status') == 'published')
+                .toList()
+            : <Map<String, dynamic>>[];
         published.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
             str(b, 'date').compareTo(str(a, 'date')));
+
         return FutureBuilder<Map<String, dynamic>?>(
           future: _profileFuture,
-          builder: (BuildContext context, AsyncSnapshot<Map<String, dynamic>?> psnap) {
-            final AppUserProfile? profile =
-                psnap.data == null ? null : AppUserProfile.fromMap(psnap.data!);
-            final String userRashi =
-                (psnap.data?['rashi'] as String? ?? '').trim().toLowerCase();
-            final Map<String, dynamic> doc = published.isEmpty
-                ? <String, dynamic>{
-                    'rashi': (psnap.data?['rashi'] as String?) ?? 'Your Rashi',
-                    'date': '',
-                    'summary': '',
-                  }
-                : published.firstWhere(
-                    (Map<String, dynamic> d) =>
-                        userRashi.isNotEmpty &&
-                        str(d, 'rashi').trim().toLowerCase() == userRashi,
-                    orElse: () => published.first,
+          builder: (
+            BuildContext context,
+            AsyncSnapshot<Map<String, dynamic>?> psnap,
+          ) {
+            final AppUserProfile? profile = psnap.data == null
+                ? null
+                : AppUserProfile.fromMap(psnap.data!);
+            final String? profileRashi = DailyHoroscopeEngine.normalizeRashi(
+              psnap.data?['rashi'] as String?,
+            );
+            final String defaultRashi = _selectedRashi ??
+                profileRashi ??
+                (published.isNotEmpty
+                    ? str(published.first, 'rashi')
+                    : DailyHoroscopeEngine.todayTransit().moonRashi);
+
+            final Map<String, dynamic>? matchedDoc = published.isEmpty
+                ? null
+                : published.cast<Map<String, dynamic>?>().firstWhere(
+                    (Map<String, dynamic>? d) =>
+                        d != null &&
+                        str(d, 'rashi').trim().toLowerCase() ==
+                            defaultRashi.trim().toLowerCase(),
+                    orElse: () => null,
                   );
+
+            final DailyHoroscopeReading generated =
+                DailyHoroscopeEngine.forRashi(rashi: defaultRashi);
+
+            if (matchedDoc != null) {
+              return _HoroscopeView(
+                entry: HoroscopeEntry(
+                  rashi: str(matchedDoc, 'rashi'),
+                  date: str(matchedDoc, 'date'),
+                  summary: str(matchedDoc, 'summary'),
+                ),
+                career: str(matchedDoc, 'career'),
+                money: str(matchedDoc, 'money'),
+                health: str(matchedDoc, 'health'),
+                love: str(matchedDoc, 'love'),
+                luckyNumber: str(matchedDoc, 'luckyNumber'),
+                luckyColour: str(matchedDoc, 'luckyColour'),
+                isLive: true,
+                period: _period,
+                onPeriodChanged: (String period) {
+                  setState(() => _period = period);
+                },
+                periodText: _periodText(profile),
+                selectedRashi: defaultRashi,
+                onRashiChanged: (String r) {
+                  SoundService.instance.playTap();
+                  setState(() => _selectedRashi = r);
+                },
+                dailyAlertsOn: _dailyAlertsOn,
+                onToggleDailyAlert: (bool v) =>
+                    _toggleDailyAlert(v, defaultRashi),
+              );
+            }
+
             return _HoroscopeView(
               entry: HoroscopeEntry(
-                rashi: str(doc, 'rashi'),
-                date: str(doc, 'date'),
-                summary: str(doc, 'summary'),
+                rashi: generated.rashi,
+                date: generated.date,
+                summary: generated.summary,
               ),
-              career: str(doc, 'career'),
-              money: str(doc, 'money'),
-              health: str(doc, 'health'),
-              love: str(doc, 'love'),
-              luckyNumber: str(doc, 'luckyNumber'),
-              luckyColour: str(doc, 'luckyColour'),
+              career: generated.career,
+              money: generated.money,
+              health: generated.health,
+              love: generated.love,
+              luckyNumber: generated.luckyNumber,
+              luckyColour: generated.luckyColour,
               isLive: true,
               period: _period,
               onPeriodChanged: (String period) {
                 setState(() => _period = period);
               },
               periodText: _periodText(profile),
+              selectedRashi: generated.rashi,
+              onRashiChanged: (String r) {
+                SoundService.instance.playTap();
+                setState(() => _selectedRashi = r);
+              },
+              dailyAlertsOn: _dailyAlertsOn,
+              onToggleDailyAlert: (bool v) =>
+                  _toggleDailyAlert(v, generated.rashi),
             );
           },
         );
@@ -2146,6 +2235,10 @@ class _HoroscopeView extends StatelessWidget {
     this.period = 'daily',
     this.onPeriodChanged,
     this.periodText = '',
+    this.selectedRashi = 'Mesha',
+    this.onRashiChanged,
+    this.dailyAlertsOn = true,
+    this.onToggleDailyAlert,
   });
 
   final HoroscopeEntry entry;
@@ -2159,6 +2252,10 @@ class _HoroscopeView extends StatelessWidget {
   final String period;
   final void Function(String period)? onPeriodChanged;
   final String periodText;
+  final String selectedRashi;
+  final void Function(String rashi)? onRashiChanged;
+  final bool dailyAlertsOn;
+  final ValueChanged<bool>? onToggleDailyAlert;
 
   @override
   Widget build(BuildContext context) {
@@ -2167,8 +2264,33 @@ class _HoroscopeView extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: <Widget>[
-          Text('Rashi: ${entry.rashi}', style: AppTextStyles.themed(context, AppTextStyles.title)),
-          Text(entry.date, style: AppTextStyles.themed(context, AppTextStyles.bodySmall)),
+          Text(
+            'Rashi: ${entry.rashi}',
+            style: AppTextStyles.themed(context, AppTextStyles.title),
+          ),
+          Text(
+            entry.date,
+            style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SizedBox(
+            height: 40,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: DailyHoroscopeEngine.rashiList.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (BuildContext context, int i) {
+                final String r = DailyHoroscopeEngine.rashiList[i];
+                final bool sel =
+                    r.toLowerCase() == selectedRashi.trim().toLowerCase();
+                return ChoiceChip(
+                  label: Text(r),
+                  selected: sel,
+                  onSelected: (_) => onRashiChanged?.call(r),
+                );
+              },
+            ),
+          ),
           const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.sm,
@@ -2195,12 +2317,14 @@ class _HoroscopeView extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
           ],
-          if (period == 'daily') ...<Widget>[] else const SizedBox.shrink(),
           if (period == 'daily')
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
-                child: Text(entry.summary, style: AppTextStyles.themed(context, AppTextStyles.body)),
+                child: Text(
+                  entry.summary,
+                  style: AppTextStyles.themed(context, AppTextStyles.body),
+                ),
               ),
             ),
           if (isLive && period == 'daily') ...<Widget>[
@@ -2215,32 +2339,16 @@ class _HoroscopeView extends StatelessWidget {
               style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Honest state when no horoscope has been published yet.
-/// Never a sample prediction presented as real content.
-class _HoroscopeNotReady extends StatelessWidget {
-  const _HoroscopeNotReady();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Daily Horoscope')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        children: <Widget>[
-          Text(
-            'No horoscope published yet.',
-            style: AppTextStyles.themed(context, AppTextStyles.title),
-          ),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            'The daily horoscope appears here once it is published from the admin panel. Check back later today.',
-            style: AppTextStyles.themed(context, AppTextStyles.body),
+          Card(
+            child: SwitchListTile(
+              title: const Text('Daily Horoscope Notification'),
+              subtitle: const Text(
+                'Auto-notify daily & open Horoscope on tap',
+              ),
+              value: dailyAlertsOn,
+              onChanged: onToggleDailyAlert,
+            ),
           ),
         ],
       ),
@@ -4013,9 +4121,10 @@ class ConsultScreen extends StatelessWidget {
       MaterialPageRoute<void>(
         builder: (_) => ChatScreen(
           chatId: ChatService.userChatId(uid),
-          title: 'Chat with the astrologer',
+          title: 'Chat with Hans Ojha',
           currentUserId: uid,
           senderRole: 'user',
+          astrologerName: 'Hans Ojha',
           firestore: firestore,
           chatService: _chat,
         ),
@@ -4172,7 +4281,7 @@ class ConsultScreen extends StatelessWidget {
                 style: AppTextStyles.themed(context, AppTextStyles.subtitle),
               ),
               subtitle: Text(
-                'Messages are saved. No astrologer has joined yet.',
+                'Direct live chat with Hans Ojha — replies sync in real time.',
                 style: AppTextStyles.themed(
                   context,
                   AppTextStyles.bodySmall,
@@ -4487,15 +4596,24 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _send() async {
     final String text = _controller.text.trim();
     if (text.isEmpty) return;
+    SoundService.instance.playTap();
     _controller.clear();
-    await _chat.sendMessage(
-      chatId: widget.chatId,
-      senderId: widget.currentUserId,
-      senderRole: widget.senderRole,
-      text: text,
-      participantIds:
-          widget.participantIds ?? <String>[widget.currentUserId],
-    );
+    try {
+      await _chat.sendMessage(
+        chatId: widget.chatId,
+        senderId: widget.currentUserId,
+        senderRole: widget.senderRole,
+        text: text,
+        participantIds:
+            widget.participantIds ?? <String>[widget.currentUserId],
+      );
+    } catch (error) {
+      if (!mounted) return;
+      _controller.text = text;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Message could not be sent: $error')),
+      );
+    }
   }
 
   @override
@@ -4547,13 +4665,25 @@ class _ChatScreenState extends State<ChatScreen> {
                   itemCount: messages.length,
                   itemBuilder: (BuildContext context, int index) {
                     final ChatMessage message = messages[index];
-                    final bool mine =
-                        message.senderId == widget.currentUserId;
+                    final bool mine = isAdmin
+                        ? (message.senderRole == 'admin' ||
+                            message.senderRole == 'astrologer' ||
+                            message.senderId == widget.currentUserId)
+                        : message.senderId == widget.currentUserId;
+                    final String senderLabel = mine
+                        ? 'You'
+                        : (message.senderRole == 'admin' ||
+                                message.senderRole == 'astrologer'
+                            ? (widget.astrologerName ?? 'Hans Ojha')
+                            : 'User');
                     return Align(
                       alignment: mine
                           ? Alignment.centerRight
                           : Alignment.centerLeft,
                       child: Container(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.of(context).size.width * 0.76,
+                        ),
                         margin: const EdgeInsets.only(
                           bottom: AppSpacing.sm,
                         ),
@@ -4573,12 +4703,33 @@ class _ChatScreenState extends State<ChatScreen> {
                             AppSpacing.smallRadius,
                           ),
                         ),
-                        child: Text(
-                          message.text,
-                          style: AppTextStyles.themed(
-                            context,
-                            AppTextStyles.body,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              senderLabel,
+                              style: AppTextStyles.themed(
+                                context,
+                                AppTextStyles.caption,
+                              ).copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: mine
+                                    ? Colors.white.withValues(alpha: 0.85)
+                                    : AppColors.saffron2,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              message.text,
+                              style: AppTextStyles.themed(
+                                context,
+                                AppTextStyles.body,
+                              ).copyWith(
+                                color: mine ? Colors.white : null,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );

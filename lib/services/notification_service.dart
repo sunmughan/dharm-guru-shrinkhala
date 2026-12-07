@@ -1,38 +1,109 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 
 import '../core/app_logger.dart';
+import 'daily_horoscope.dart';
 import 'firestore_service.dart';
+import 'notification_deep_link.dart';
+import 'notification_schedule.dart';
 
-/// Push notifications through Firebase Cloud Messaging.
-/// The token is stored on the signed in user document under
-/// fcmTokens, so the backend can target that user. The user
-/// document rule allows a user to write only their own
-/// document, so a token can never land on another user.
-/// Permission is never requested here: the system dialog must
-/// not appear at app open. The main screen asks once, with a
-/// reason, through FirebaseService, and then calls initialise
-/// with the signed in uid.
-/// Delivery itself is not done from the app: sending needs
-/// the Firebase console composer or a Cloud Function, and
-/// neither exists yet. See docs/phase11/notifications_status.md.
+/// Push & local notifications for Dharm Guru Shrinkhala.
+///
+/// - Schedules daily horoscope notifications locally on the device using
+///   [DailyHoroscopeEngine] so users receive daily alerts automatically
+///   without waiting for the admin panel.
+/// - Handles both local notification taps and FCM push notification taps
+///   via [onDeepLink] so tapping a horoscope notification opens
+///   [HoroscopeScreen] directly inside the app.
 class NotificationService {
   NotificationService._();
 
-  /// Fetches the FCM token, stores it for the signed in user
-  /// when a uid is given and the user authorised notifications,
-  /// and keeps it current through the token refresh stream.
-  /// The token fetch alone never prompts, so the authorisation
-  /// check is what decides storage: a user who tapped Not now
-  /// gets no stored token. A token failure never throws: the
-  /// app works without push, and the failure is only logged.
-  /// onMessage only logs in debug, foreground messages do not
-  /// create an inbox entry yet.
+  static final FlutterLocalNotificationsPlugin _local =
+      FlutterLocalNotificationsPlugin();
+  static bool _localInitialized = false;
+  static bool _tzInitialized = false;
+  static void Function(NotificationDeepLink link)? _deepLinkHandler;
+
+  static const int _dailyHoroscopeNotifId = 1001;
+  static const String _channelId = 'dharm_guru_horoscope';
+  static const String _channelName = 'Daily Horoscope';
+  static const String _channelDesc =
+      'Daily Vedic horoscope & Panchang reminders';
+
+  static bool get _isTestEnv =>
+      WidgetsBinding.instance.runtimeType.toString().contains('Test');
+
+  static Future<void> _ensureLocalInitialized() async {
+    if (_isTestEnv || kIsWeb) return;
+    if (!_tzInitialized) {
+      try {
+        tz_data.initializeTimeZones();
+        tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
+      } catch (_) {}
+      _tzInitialized = true;
+    }
+    if (_localInitialized) return;
+    const AndroidInitializationSettings androidInit =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const InitializationSettings initSettings = InitializationSettings(
+      android: androidInit,
+    );
+    await _local.initialize(
+      settings: initSettings,
+      onDidReceiveNotificationResponse: (NotificationResponse response) {
+        final String? payload = response.payload;
+        if (payload != null && payload.isNotEmpty) {
+          _dispatchPayload(payload);
+        }
+      },
+    );
+    final NotificationAppLaunchDetails? launch =
+        await _local.getNotificationAppLaunchDetails();
+    if (launch != null &&
+        launch.didNotificationLaunchApp &&
+        (launch.notificationResponse?.payload?.isNotEmpty ?? false)) {
+      _dispatchPayload(launch.notificationResponse!.payload!);
+    }
+    _localInitialized = true;
+  }
+
+  static void _dispatchPayload(String payload) {
+    final NotificationDeepLink link = NotificationDeepLink.parse(
+      <String, String>{'target': payload},
+    );
+    _deepLinkHandler?.call(link);
+  }
+
+  /// Registers the deep-link handler used when a user taps a notification.
+  static void setDeepLinkHandler(
+    void Function(NotificationDeepLink link)? handler,
+  ) {
+    _deepLinkHandler = handler;
+  }
+
+  /// Fetches the FCM token, stores it for the signed in user when authorised,
+  /// initializes local notifications, and wires notification tap deep-links.
   static Future<void> initialise({
     String? uid,
     FirestoreService? firestore,
+    void Function(NotificationDeepLink link)? onDeepLink,
   }) async {
+    if (onDeepLink != null) {
+      _deepLinkHandler = onDeepLink;
+    }
+    try {
+      await _ensureLocalInitialized();
+    } catch (error) {
+      if (kDebugMode) {
+        AppLogger.error('Local notification init failed', error);
+      }
+    }
+    if (_isTestEnv) return;
     final FirebaseMessaging messaging = FirebaseMessaging.instance;
     try {
       final String? token = await messaging.getToken();
@@ -57,6 +128,21 @@ class NotificationService {
         }
       }
     });
+    try {
+      final RemoteMessage? initial = await messaging.getInitialMessage();
+      if (initial != null) {
+        final Map<String, String> data = initial.data.map(
+          (String k, dynamic v) => MapEntry<String, String>(k, v.toString()),
+        );
+        _deepLinkHandler?.call(NotificationDeepLink.parse(data));
+      }
+    } catch (_) {}
+    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+      final Map<String, String> data = message.data.map(
+        (String k, dynamic v) => MapEntry<String, String>(k, v.toString()),
+      );
+      _deepLinkHandler?.call(NotificationDeepLink.parse(data));
+    });
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       if (kDebugMode) {
         debugPrint('FCM message received: ${message.messageId}');
@@ -64,9 +150,91 @@ class NotificationService {
     });
   }
 
+  /// Schedules a recurring daily horoscope local notification at [timeHHmm]
+  /// (default 06:00). Tapping it opens Daily Horoscope inside the app.
+  static Future<void> scheduleDailyHoroscope({
+    required String rashi,
+    String timeHHmm = '06:00',
+  }) async {
+    if (_isTestEnv || kIsWeb) return;
+    try {
+      await _ensureLocalInitialized();
+      final DateTime now = DateTime.now();
+      final DateTime next = NotificationSchedule.nextDailyAlertAfter(
+        now,
+        timeHHmm,
+      );
+      final DailyHoroscopeReading reading = DailyHoroscopeEngine.forRashi(
+        rashi: rashi,
+        asOf: next,
+      );
+      final tz.TZDateTime scheduled = tz.TZDateTime.from(next, tz.local);
+      const NotificationDetails details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          channelDescription: _channelDesc,
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+        ),
+      );
+      await _local.zonedSchedule(
+        id: _dailyHoroscopeNotifId,
+        title: 'Daily Horoscope • ${reading.rashi}',
+        body: reading.summary,
+        scheduledDate: scheduled,
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: 'horoscope',
+      );
+    } catch (error) {
+      if (kDebugMode) {
+        AppLogger.error('Daily horoscope schedule failed', error);
+      }
+    }
+  }
+
+  /// Sends an immediate daily horoscope notification so the user can see
+  /// today's alert right away and tap it to open Horoscope inside the app.
+  static Future<void> showDailyHoroscopeNow({required String rashi}) async {
+    if (_isTestEnv || kIsWeb) return;
+    try {
+      await _ensureLocalInitialized();
+      final DailyHoroscopeReading reading = DailyHoroscopeEngine.forRashi(
+        rashi: rashi,
+      );
+      const NotificationDetails details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          channelDescription: _channelDesc,
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+      );
+      await _local.show(
+        id: _dailyHoroscopeNotifId + 1,
+        title: 'Today\'s Horoscope • ${reading.rashi}',
+        body: reading.summary,
+        notificationDetails: details,
+        payload: 'horoscope',
+      );
+    } catch (error) {
+      if (kDebugMode) {
+        AppLogger.error('Immediate horoscope notification failed', error);
+      }
+    }
+  }
+
+  static Future<void> cancelDailyHoroscope() async {
+    if (_isTestEnv || kIsWeb) return;
+    try {
+      await _local.cancel(id: _dailyHoroscopeNotifId);
+    } catch (_) {}
+  }
+
   /// True when notifications are authorised on this device.
-  /// Provisional authorisation counts: the system delivers
-  /// quietly and the user can turn it off.
   static Future<bool> _authorised(FirebaseMessaging messaging) async {
     final NotificationSettings settings =
         await messaging.getNotificationSettings();
