@@ -146,41 +146,52 @@ There are two iOS apps in this project, one per flavor:
 ## 11. Enable your own admin access
 
 The admin app has no hardcoded admin bypass and no open gate.
-Access is owner only, through a record in Firestore, and the
-default admin account is seeded through Firebase Auth:
+Exactly two admin accounts can exist, both role `owner`, both
+seeing the same panel. Registration happens only in the admin
+app, on the setup screen, behind an invite code. No default
+admin account is seeded anywhere.
 
-1. Default admin account: `admin@gmail.com` with password
-   `admin123`. The admin app creates this account through
-   Firebase Auth on its first launch, and writes the `admins`
-   record with role `owner` for it. Sign in with it and the
-   admin dashboard opens.
-2. After the first sign in, change the password from the admin
-   Account screen (change password, with reauthentication). The
-   default password is a starting point, not a password to keep.
-3. Google sign in in the admin app: whoever signs in or creates
-   an account with Google in the admin app gets an `admins`
-   record with role `owner` automatically, so they get admin
-   access. A Google account linked to the default admin account
-   (from the Account screen, "Link Google account") opens the
-   SAME admin account, by email password and by Google, never
-   two separate admin accounts.
-4. Manual fallback: sign in to the admin app once with your own
-   account (email password, Google, or phone OTP). Signing in
-   works, but the app shows "Admin access is not enabled for
-   this account" until the record below exists.
-5. In the Firebase console, open Firestore Database, open the
-   `admins` collection, and add a document. The document ID must
-   be your Firebase Auth user ID (the `uid` shown in
-   Authentication > Users for your account).
-6. Give that document one field: `role` with the string value
-   `owner`.
-7. Sign out and sign in again. The admin dashboard opens.
+Console steps, once, before the first admin registers:
 
-Only that one account can write admin content. The Firestore rules
-in `firebase/firestore.rules` enforce it: every admin write checks
-that the signed in user has an `admins` record with role `owner`.
-Publish the rules in the console (Firestore Database > Rules >
-Publish) after any change to that file.
+1. Authentication > Sign-in method: enable Anonymous. The
+   setup screen signs in anonymously first, so a fresh install
+   can read the setup config before any admin exists. The
+   anonymous user holds no access.
+2. Firestore Database: create collection `admin_config` with
+   document `setup` and these fields:
+   * `codeHash`: the SHA-256 hex of the invite code. Compute
+     it with `printf '%s' 'YOUR CODE' | sha256sum`. The code
+     itself is never stored anywhere, only this hash.
+   * `allowedEmails`: an array with exactly the two owner
+     emails, `sunmughan@gmail.com` and `ojhahans@gmail.com`.
+3. Publish the rules in `firebase/firestore.rules` (Firestore
+   Database > Rules > Publish). Until they are published, the
+   anonymous read of the setup config is refused and the
+   setup screen shows a load error instead of opening.
+4. Delete the old default admin, if it was ever created:
+   Authentication > Users, delete the old default admin
+   account, and in Firestore delete its `admins/<uid>`
+   document. The old seeded account no longer passes the
+   admin gate.
+
+Then, in the admin app on a fresh install:
+
+5. The setup screen opens. Enter the invite code.
+6. Register with email and password, or with Google. Only the
+   two allowlisted emails can register, and only while a slot
+   is free: the first account claims `admins/slot1`, the
+   second claims `admins/slot2`. A third registration has no
+   slot to claim and is refused.
+7. Once both slots are taken, every later install goes
+   straight to sign in. Either admin can change the invite
+   code from the Account screen, and either admin can revoke
+   the other from Admin Team, which deletes that slot and
+   frees it for an allowlisted email.
+
+Only the two slot holders can write admin content. The
+Firestore rules in `firebase/firestore.rules` enforce it:
+every admin write checks that the signed in user holds one
+of the two slots with role `owner`.
 
 ## 12. Publish the Firestore rules
 

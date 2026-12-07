@@ -1,9 +1,35 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Admin access lives in exactly two fixed documents,
+    // /admins/slot1 and /admins/slot2, each holding uid, email
+    // and role owner. A third admin has nowhere to write, so
+    // the two slots are the cap: rules cannot count documents.
+    // Any signed in user reads the slots so the setup screen
+    // can tell whether setup is open; a slot only holds a uid
+    // and an email. Only an owner deletes a slot, which
+    // revokes that admin and frees the slot.
+    function _isOwnerSlot(slot) {
+      return exists(/databases/$(database)/documents/admins/$(slot)) &&
+        get(/databases/$(database)/documents/admins/$(slot)).data.uid ==
+          request.auth.uid &&
+        get(/databases/$(database)/documents/admins/$(slot)).data.role ==
+          'owner';
+    }
+
     function isOwner() {
       return request.auth != null &&
-        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'owner';
+        (_isOwnerSlot('slot1') || _isOwnerSlot('slot2'));
+    }
+
+    // True when the email is one of the two allowlisted admin
+    // emails in the setup config. Missing config or missing
+    // list denies the write: setup is fail closed.
+    function _isAllowlistedEmail(email) {
+      return email is string &&
+        exists(/databases/$(database)/documents/admin_config/setup) &&
+        email in get(/databases/$(database)/documents/admin_config/setup)
+          .data.get('allowedEmails', []);
     }
 
     // A user reads and writes only their own profile document.
@@ -30,19 +56,31 @@ service cloud.firestore {
       }
     }
 
-    // Admin access is recorded in /admins/{uid} with role 'owner'.
-    // Only an existing owner (or the Firebase console) can create,
-    // update, or revoke an admin document; regular users cannot
-    // self-escalate to owner.
-    match /admins/{uid} {
-      allow read: if request.auth != null &&
-        (request.auth.uid == uid || isOwner());
-      allow create, update, delete: if isOwner();
+    // The two admin slots. A slot is created only by the
+    // account itself, only for its own signed in email, only
+    // when that email is allowlisted, and only with role
+    // owner. A tampered app that skips the invite code check
+    // still fails the write here. Update and delete need an
+    // owner: deleting a slot revokes that admin.
+    match /admins/{slot} {
+      allow read: if request.auth != null;
+      allow create: if (slot == 'slot1' || slot == 'slot2') &&
+        request.auth != null &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.email == request.auth.token.email &&
+        _isAllowlistedEmail(request.resource.data.email) &&
+        request.resource.data.role == 'owner';
+      allow update, delete: if isOwner();
     }
 
-    // Admin invitations. Owner only.
-    match /admin_invites/{doc} {
-      allow read, write: if isOwner();
+    // Admin setup config: the invite code hash and the two
+    // allowlisted emails. Any signed in user, including the
+    // anonymous setup session, reads it so the setup screen
+    // can check the code. Only an owner writes it, to change
+    // the code. The code itself is never stored anywhere.
+    match /admin_config/{doc} {
+      allow read: if request.auth != null;
+      allow write: if isOwner();
     }
 
     // Astrology library entries. Signed in users read them.

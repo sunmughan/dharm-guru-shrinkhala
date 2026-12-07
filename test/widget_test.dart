@@ -8,7 +8,6 @@ import 'package:dharm_guru_shrinkhala/screens/admin_screens.dart';
 import 'package:dharm_guru_shrinkhala/screens/auth_screen.dart';
 import 'package:dharm_guru_shrinkhala/screens/profile_form_screen.dart';
 import 'package:dharm_guru_shrinkhala/screens/screens.dart';
-import 'package:dharm_guru_shrinkhala/services/admin_seed_service.dart';
 import 'package:dharm_guru_shrinkhala/services/astro.dart';
 import 'package:dharm_guru_shrinkhala/services/auth_service.dart';
 import 'package:dharm_guru_shrinkhala/services/chat_service.dart';
@@ -32,6 +31,7 @@ class _FakeAuthService extends AuthService {
     this.hasPasswordValue = true,
     this.throwLinkNeeded = false,
     this.signUpThrowsAlreadyInUse = false,
+    this.isAnonymousValue = false,
   });
 
   final bool signedInValue;
@@ -40,11 +40,13 @@ class _FakeAuthService extends AuthService {
   final bool hasPasswordValue;
   final bool throwLinkNeeded;
   final bool signUpThrowsAlreadyInUse;
+  final bool isAnonymousValue;
   String? lastResetEmail;
   String? lastSignedInEmail;
   String? lastSignedUpEmail;
   bool signOutCalled = false;
   bool linkPendingCalled = false;
+  bool anonymousSignInCalled = false;
 
   @override
   Stream<bool> get signedIn => Stream.value(signedInValue);
@@ -57,10 +59,18 @@ class _FakeAuthService extends AuthService {
       signedInValue ? (userEmail ?? 'owner@example.com') : null;
 
   @override
+  bool get currentUserIsAnonymous => isAnonymousValue;
+
+  @override
   bool get currentUserHasGoogleProvider => hasGoogleValue;
 
   @override
   bool get currentUserHasPasswordProvider => hasPasswordValue;
+
+  @override
+  Future<void> signInAnonymously() async {
+    anonymousSignInCalled = true;
+  }
 
   @override
   Future<void> signInWithEmailAndPassword({
@@ -1348,7 +1358,7 @@ void main() {
     expect(find.text('Current password'), findsWidgets);
   });
 
-  testWidgets('Admin gate allows the default admin email without a document',
+  testWidgets('Admin gate denies the old seeded admin email without a slot',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       DharmGuruAdminApp(
@@ -1361,12 +1371,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Users'), findsOneWidget);
+    expect(
+      find.text('You do not have admin access.'),
+      findsOneWidget,
+    );
+    expect(find.text('Users'), findsNothing);
   });
 
-  testWidgets('Admin gate allows a Google account that signs in to the admin app',
+  testWidgets('Admin gate denies a Google account with no slot',
       (WidgetTester tester) async {
-    final _FakeFirestore firestore = _FakeFirestore(admin: false);
     await tester.pumpWidget(
       DharmGuruAdminApp(
         showSplash: false,
@@ -1374,57 +1387,15 @@ void main() {
           signedInValue: true,
           hasGoogleValue: true,
         ),
-        firestoreService: firestore,
+        firestoreService: _FakeFirestore(admin: false),
       ),
     );
     await tester.pumpAndSettle();
-    expect(firestore.lastEnsuredAdminUid, 'test-uid');
-    expect(find.text('Users'), findsOneWidget);
-  });
-
-  test('Admin seed creates the default admin once', () async {
-    final _FakeAuthService auth = _FakeAuthService(signedInValue: true);
-    final _FakeFirestore firestore = _FakeFirestore();
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.remove('admin_seed_attempted_v1');
-    await AdminSeedService.ensureDefaultAdmin(
-      auth: auth,
-      firestore: firestore,
-      prefs: prefs,
+    expect(
+      find.text('You do not have admin access.'),
+      findsOneWidget,
     );
-    expect(auth.lastSignedUpEmail, 'admin@gmail.com');
-    expect(firestore.lastEnsuredAdminUid, 'test-uid');
-    expect(auth.signOutCalled, isTrue);
-    expect(prefs.getBool('admin_seed_attempted_v1'), isTrue);
-    // A second run does nothing: the flag is set.
-    auth.lastSignedUpEmail = null;
-    firestore.lastEnsuredAdminUid = null;
-    await AdminSeedService.ensureDefaultAdmin(
-      auth: auth,
-      firestore: firestore,
-      prefs: prefs,
-    );
-    expect(auth.lastSignedUpEmail, isNull);
-    expect(firestore.lastEnsuredAdminUid, isNull);
-  });
-
-  test('Admin seed does nothing new when the account already exists',
-      () async {
-    final _FakeAuthService auth = _FakeAuthService(
-      signedInValue: true,
-      signUpThrowsAlreadyInUse: true,
-    );
-    final _FakeFirestore firestore = _FakeFirestore();
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.remove('admin_seed_attempted_v1');
-    await AdminSeedService.ensureDefaultAdmin(
-      auth: auth,
-      firestore: firestore,
-      prefs: prefs,
-    );
-    expect(firestore.lastEnsuredAdminUid, isNull);
-    expect(auth.signOutCalled, isFalse);
-    expect(prefs.getBool('admin_seed_attempted_v1'), isTrue);
+    expect(find.text('Users'), findsNothing);
   });
 
   test('plainError explains the Google link case', () {
@@ -1461,14 +1432,20 @@ class _FakeFirestore extends FirestoreService {
   final bool admin;
   final Map<String, List<Map<String, dynamic>>> docs;
   Map<String, Object?>? lastSavedProfile;
-  String? lastEnsuredAdminUid;
-
-  /// Set by ensureAdminDoc, so the fake gate can allow a Google
-  /// account that just got its owner record, like the real gate.
-  bool adminGranted = false;
 
   @override
-  Future<bool> isAdmin(String uid) async => admin || adminGranted;
+  Future<bool> isAdmin(String uid) async => admin;
+
+  @override
+  Future<AdminSetup> getAdminSetup() async => (
+        allowedEmails: const <String>[
+          'sunmughan@gmail.com',
+          'ojhahans@gmail.com',
+        ],
+        codeHash: 'fake-hash',
+        slot1Free: false,
+        slot2Free: false,
+      );
 
   @override
   Future<Map<String, dynamic>?> getUserProfile(String uid) async =>
@@ -1487,12 +1464,6 @@ class _FakeFirestore extends FirestoreService {
     required Map<String, Object?> data,
   }) async {
     lastSavedProfile = data;
-  }
-
-  @override
-  Future<void> ensureAdminDoc(String uid, String email) async {
-    lastEnsuredAdminUid = uid;
-    adminGranted = true;
   }
 
   @override

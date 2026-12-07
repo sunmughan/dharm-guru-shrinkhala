@@ -6,9 +6,9 @@ import 'package:dharm_guru_shrinkhala/services/firestore_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart' as mui;
 
-/// A signed in Google account. The gate must create its admin
-/// record and let it in, or show an honest error, never a
-/// spinner that never ends.
+/// A signed in Google account. The gate only reads the two
+/// admin slots for this uid: nothing here creates an admin
+/// record, registration happens only on the setup screen.
 class _GoogleAuth extends AuthService {
   @override
   Stream<bool> get signedIn => Stream<bool>.value(true);
@@ -20,33 +20,19 @@ class _GoogleAuth extends AuthService {
   String? get currentUserEmail => 'owner@gmail.com';
 
   @override
+  bool get currentUserIsAnonymous => false;
+
+  @override
   bool get currentUserHasGoogleProvider => true;
 
   @override
   bool get currentUserHasPasswordProvider => false;
 }
 
-/// Firestore that fails the owner record write, like a rules
-/// denial or a dropped connection on the phone.
-class _WriteFailsFirestore extends FirestoreService {
-  @override
-  Future<void> ensureAdminDoc(String uid, String email) async {
-    throw StateError('PERMISSION_DENIED');
-  }
-
-  @override
-  Future<bool> isAdminUser({required String uid, String? email}) async =>
-      false;
-}
-
-/// Firestore that writes the record fine but fails the access
-/// read.
+/// Firestore that fails the access read.
 class _ReadFailsFirestore extends FirestoreService {
   @override
-  Future<void> ensureAdminDoc(String uid, String email) async {}
-
-  @override
-  Future<bool> isAdminUser({required String uid, String? email}) async {
+  Future<bool> isAdmin(String uid) async {
     throw StateError('UNAVAILABLE');
   }
 }
@@ -55,35 +41,24 @@ class _ReadFailsFirestore extends FirestoreService {
 /// connection. The gate must time out, not spin forever.
 class _HangingFirestore extends FirestoreService {
   @override
-  Future<void> ensureAdminDoc(String uid, String email) =>
-      Completer<void>().future;
-
-  @override
-  Future<bool> isAdminUser({required String uid, String? email}) =>
-      Completer<bool>().future;
+  Future<bool> isAdmin(String uid) => Completer<bool>().future;
 }
 
-/// Firestore that fails the first write, then works. Proves
+/// Firestore that fails the first check, then works. Proves
 /// the Try again button runs the check again.
 class _FailOnceFirestore extends FirestoreService {
   bool _failed = false;
   bool adminGranted = false;
 
   @override
-  Future<void> ensureAdminDoc(String uid, String email) async {
+  Future<bool> isAdmin(String uid) async {
     if (!_failed) {
       _failed = true;
       throw StateError('UNAVAILABLE');
     }
     adminGranted = true;
+    return true;
   }
-
-  @override
-  Future<bool> isAdmin(String uid) async => adminGranted;
-
-  @override
-  Future<bool> isAdminUser({required String uid, String? email}) async =>
-      adminGranted;
 
   @override
   Stream<List<Map<String, dynamic>>> watchDocs(String collection, {int limit = 100}) =>
@@ -94,28 +69,6 @@ class _FailOnceFirestore extends FirestoreService {
 
 void main() {
   group('Admin gate after Google sign in', () {
-    testWidgets('shows an error, not a spinner, when the admin record write fails',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        DharmGuruAdminApp(
-          showSplash: false,
-          authService: _GoogleAuth(),
-          firestoreService: _WriteFailsFirestore(),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Could not open the admin panel.'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('Could not create your admin record'),
-        findsOneWidget,
-      );
-      expect(find.byType(mui.CircularProgressIndicator), findsNothing);
-      expect(find.text('Try again'), findsOneWidget);
-    });
-
     testWidgets('shows an error when the access check fails',
         (WidgetTester tester) async {
       await tester.pumpWidget(
@@ -177,5 +130,29 @@ void main() {
       expect(find.text('Users'), findsOneWidget);
       expect(find.text('Astrologers'), findsOneWidget);
     });
+
+    testWidgets('a signed in account with no slot sees the denied screen',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        DharmGuruAdminApp(
+          showSplash: false,
+          authService: _GoogleAuth(),
+          firestoreService: _ReadFailsFirestoreDenied(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('You do not have admin access.'),
+        findsOneWidget,
+      );
+      expect(find.text('Users'), findsNothing);
+    });
   });
+}
+
+/// Firestore that answers the access check with false: the
+/// uid holds no slot, so the gate denies it.
+class _ReadFailsFirestoreDenied extends FirestoreService {
+  @override
+  Future<bool> isAdmin(String uid) async => false;
 }

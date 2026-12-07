@@ -201,35 +201,15 @@ void main() {
   });
 
   group('Admin team', () {
-    testWidgets('invite writes a pending invitation',
+    testWidgets('revoke deletes the slot after confirm',
         (WidgetTester tester) async {
       final FakeFirebaseFirestore fake = FakeFirebaseFirestore();
       final FirestoreService service = FirestoreService(firestore: fake);
-      await _pump(tester, AdminTeamScreen(firestore: service));
-      await tester.tap(find.text('Invite admin'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byType(TextField).first,
-        'helper@example.com',
-      );
-      await tester.pump();
-      await tester.tap(find.text('Save invitation'));
-      await tester.pumpAndSettle();
-      final List<Map<String, dynamic>> invites =
-          await service.watchDocs('admin_invites').first;
-      expect(invites.length, 1);
-      expect(invites.first['email'], 'helper@example.com');
-      expect(invites.first['status'], 'pending');
-    });
-
-    testWidgets('revoke writes revoked after confirm',
-        (WidgetTester tester) async {
-      final FakeFirebaseFirestore fake = FakeFirebaseFirestore();
-      final FirestoreService service = FirestoreService(firestore: fake);
-      await fake.collection('admins').doc('a1').set(
+      await fake.collection('admins').doc('slot1').set(
         <String, Object?>{
+          'uid': 'owner1',
           'email': 'helper@example.com',
-          'role': 'admin',
+          'role': 'owner',
           'createdAt': Timestamp.fromDate(DateTime.now()),
         },
       );
@@ -241,8 +221,9 @@ void main() {
       await tester.tap(find.text('Revoke access').last);
       await tester.pumpAndSettle();
       final Map<String, dynamic>? doc =
-          await service.getDoc('admins', 'a1');
-      expect(doc?['role'], 'revoked');
+          await service.getDoc('admins', 'slot1');
+      expect(doc, isNull);
+      expect(await service.isAdmin('owner1'), isFalse);
     });
   });
 

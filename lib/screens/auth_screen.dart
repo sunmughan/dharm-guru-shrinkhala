@@ -28,10 +28,14 @@ enum _AuthMode { signIn, signUp, forgot, phone }
 /// sign in. Phone OTP stays in AuthService with no screen yet.
 /// On success the auth state stream flips and the app shell takes
 /// over, so this screen navigates nowhere itself.
+/// allowSignUp false hides account creation and phone sign in:
+/// the admin app signs in only, registration happens on the
+/// admin setup screen behind the invite code.
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, this.authService});
+  const AuthScreen({super.key, this.authService, this.allowSignUp = true});
 
   final AuthService? authService;
+  final bool allowSignUp;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -518,24 +522,25 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ),
                 ),
-                Flexible(
-                  child: TextButton(
-                    onPressed:
-                        _busy ? null : () => _showMode(_AuthMode.signUp),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: const Text(
-                      'Create account',
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
+                if (widget.allowSignUp)
+                  Flexible(
+                    child: TextButton(
+                      onPressed:
+                          _busy ? null : () => _showMode(_AuthMode.signUp),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        'Create account',
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
-          if (_mode == _AuthMode.signIn)
+          if (_mode == _AuthMode.signIn && widget.allowSignUp)
             TextButton.icon(
               onPressed: _busy ? null : () => _showMode(_AuthMode.phone),
               icon: const Icon(Icons.phone_android, size: 18),

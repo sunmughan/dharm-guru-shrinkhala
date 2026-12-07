@@ -1,6 +1,8 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:convert';
 
-import '../core/admin_config.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:crypto/crypto.dart';
+
 import '../core/performance.dart';
 
 /// True only for Firestore failures that a retry can fix: the
@@ -21,6 +23,25 @@ bool isTransientFirestoreError(Object error) {
     'resource-exhausted',
   }.contains(error.code);
 }
+
+/// SHA-256 hex of the admin invite code. The code itself is
+/// never stored: only this hash lives in admin_config/setup,
+/// and the setup screen compares hashes when the code is
+/// entered.
+String adminInviteCodeHash(String code) {
+  return sha256.convert(utf8.encode(code)).toString();
+}
+
+/// Admin setup state, read from admin_config/setup and the two
+/// admin slots. codeHash is null when the console setup was
+/// never done, so the setup screen says so instead of opening
+/// a registration that could never pass the rules.
+typedef AdminSetup = ({
+  List<String> allowedEmails,
+  String? codeHash,
+  bool slot1Free,
+  bool slot2Free,
+});
 
 /// Firestore access. All data is plain maps, so admin and user
 /// screens share the same shapes. No real data is seeded here.
@@ -97,52 +118,106 @@ class FirestoreService {
     });
   }
 
-  /// True only when the admins collection holds a document for
-  /// this uid with role owner. The owner creates that document
-  /// in the Firebase console; the app never grants admin access.
+  /// True only when one of the two admin slots holds a
+  /// document for this uid with role owner. There are no
+  /// other admin documents: the two fixed slots are the cap.
   Future<bool> isAdmin(String uid) async {
     return _retry(() async {
-      final DocumentSnapshot<Map<String, dynamic>> doc =
-          await admins.doc(uid).get();
-      return doc.exists && doc.data()?['role'] == 'owner';
+      final DocumentSnapshot<Map<String, dynamic>> slot1 =
+          await admins.doc('slot1').get();
+      if (_isOwnerSlot(slot1, uid)) {
+        return true;
+      }
+      final DocumentSnapshot<Map<String, dynamic>> slot2 =
+          await admins.doc('slot2').get();
+      return _isOwnerSlot(slot2, uid);
     });
   }
 
-  /// Admin gate check. The admins document is the real gate. The
-  /// default admin account (admin@gmail.com, seeded by the admin
-  /// app on first launch) also passes when its document is
-  /// missing, for example when the rules were not published yet
-  /// when the seed ran. This is not an auth bypass: Firebase Auth
-  /// still checks the password, this only maps the seeded account
-  /// to the owner role.
-  Future<bool> isAdminUser({
-    required String uid,
-    String? email,
-  }) async {
-    if (email != null &&
-        email.trim().toLowerCase() == kDefaultAdminEmail) {
-      return true;
-    }
-    return isAdmin(uid);
+  bool _isOwnerSlot(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+    String uid,
+  ) {
+    final Map<String, dynamic>? data = doc.data();
+    return doc.exists &&
+        data != null &&
+        data['uid'] == uid &&
+        data['role'] == 'owner';
   }
 
-  /// Creates the admins document for a uid when it is missing.
-  /// Used when a Google account signs in to the admin app: the
-  /// owner ordered that whoever creates an account once through
-  /// Google in the admin app can use admin access. The rules
-  /// allow a signed in user to write only their own document.
-  Future<void> ensureAdminDoc(String uid, String email) async {
-    await _retry(() async {
-      final DocumentSnapshot<Map<String, dynamic>> doc =
-          await admins.doc(uid).get();
-      if (doc.exists) {
-        return;
-      }
-      await admins.doc(uid).set(<String, Object?>{
-        'role': 'owner',
-        'email': email,
-        'createdAt': FieldValue.serverTimestamp(),
+  /// Reads the admin setup config and both slots. The config
+  /// document is seeded once from the Firebase console with
+  /// the invite code hash and the two allowlisted emails.
+  Future<AdminSetup> getAdminSetup() async {
+    return _retry(() async {
+      final DocumentSnapshot<Map<String, dynamic>> config =
+          await _db.collection('admin_config').doc('setup').get();
+      final DocumentSnapshot<Map<String, dynamic>> slot1 =
+          await admins.doc('slot1').get();
+      final DocumentSnapshot<Map<String, dynamic>> slot2 =
+          await admins.doc('slot2').get();
+      final List<Object?> rawEmails =
+          config.data()?['allowedEmails'] as List? ?? <Object?>[];
+      final List<String> allowed = <String>[
+        for (final Object? email in rawEmails)
+          if (email is String) email.toLowerCase(),
+      ];
+      return (
+        allowedEmails: allowed,
+        codeHash: config.data()?['codeHash'] as String?,
+        slot1Free: !slot1.exists,
+        slot2Free: !slot2.exists,
+      );
+    });
+  }
+
+  /// Claims a free admin slot for a new admin account, in a
+  /// transaction so two sign ups at once cannot take the same
+  /// slot. Returns the slot id claimed. Throws StateError
+  /// when both slots are already taken. The caller checks the
+  /// invite code and the email allowlist first; the Firestore
+  /// rules check them again on the write.
+  Future<String> claimAdminSlot({
+    required String uid,
+    required String email,
+  }) async {
+    return _retry(() async {
+      return _db.runTransaction((Transaction transaction) async {
+        final Map<String, Object?> record = <String, Object?>{
+          'uid': uid,
+          'email': email,
+          'role': 'owner',
+          'createdAt': FieldValue.serverTimestamp(),
+        };
+        final DocumentReference<Map<String, dynamic>> slot1Ref =
+            admins.doc('slot1');
+        final DocumentSnapshot<Map<String, dynamic>> slot1 =
+            await transaction.get(slot1Ref);
+        if (!slot1.exists) {
+          transaction.set(slot1Ref, record);
+          return 'slot1';
+        }
+        final DocumentReference<Map<String, dynamic>> slot2Ref =
+            admins.doc('slot2');
+        final DocumentSnapshot<Map<String, dynamic>> slot2 =
+            await transaction.get(slot2Ref);
+        if (!slot2.exists) {
+          transaction.set(slot2Ref, record);
+          return 'slot2';
+        }
+        throw StateError('Both admin slots are taken.');
       });
+    });
+  }
+
+  /// Stores a new invite code hash in the setup config. Only
+  /// an owner can write it, by rules.
+  Future<void> updateInviteCodeHash(String hash) async {
+    await _retry(() async {
+      await _db.collection('admin_config').doc('setup').set(
+        <String, Object?>{'codeHash': hash},
+        SetOptions(merge: true),
+      );
     });
   }
 

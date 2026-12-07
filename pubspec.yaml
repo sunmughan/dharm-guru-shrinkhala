@@ -24,6 +24,7 @@ dependencies:
   timezone: ^0.10.0
   cupertino_icons: ^1.0.8
   flutter_local_notifications: ^20.1.0
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

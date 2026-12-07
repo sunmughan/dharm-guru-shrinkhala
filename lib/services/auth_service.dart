@@ -97,6 +97,18 @@ class AuthService {
           ) ??
       false;
 
+  /// Anonymous sign in, used only by the admin setup flow so
+  /// a fresh install can read the setup config before any
+  /// admin exists. The anonymous user holds no access: the
+  /// admin gate treats anonymous sign in as signed out.
+  Future<void> signInAnonymously() async {
+    await _firebaseAuth.signInAnonymously();
+  }
+
+  /// True when the signed in user is an anonymous user.
+  bool get currentUserIsAnonymous =>
+      _firebaseAuth.currentUser?.isAnonymous ?? false;
+
   Future<void> signUpWithEmailAndPassword({
     required String email,
     required String password,

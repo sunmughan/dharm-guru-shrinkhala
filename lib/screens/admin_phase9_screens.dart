@@ -438,10 +438,12 @@ class _UsersScreenState extends State<UsersScreen> {
   }
 }
 
-/// Admin team management. Owner, Super Admin, Admin, Staff
-/// roles, invitations, access revocation, and the audit trail.
-/// An invite only records the invitation: the invitee signs
-/// in once in the admin app, then the owner sets the role here.
+/// Admin team management. Exactly two admin slots, both role
+/// owner, both seeing the same panel. There is no invite flow
+/// and no role to change: registration happens only on the
+/// admin setup screen, behind the invite code. Revoking an
+/// admin deletes their slot document, which frees the slot for
+/// an allowlisted email. The audit trail records every action.
 class AdminTeamScreen extends StatefulWidget {
   const AdminTeamScreen({super.key, required this.firestore});
 
@@ -452,31 +454,14 @@ class AdminTeamScreen extends StatefulWidget {
 }
 
 class _AdminTeamScreenState extends State<AdminTeamScreen> {
-  static const List<String> _roles = <String>[
-    'owner',
-    'super_admin',
-    'admin',
-    'staff',
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                'Admin Team',
-                style: AppTextStyles.themed(context, AppTextStyles.display),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () => _showInvite(context),
-              child: const Text('Invite admin'),
-            ),
-          ],
+        Text(
+          'Admin Team',
+          style: AppTextStyles.themed(context, AppTextStyles.display),
         ),
         const SizedBox(height: AppSpacing.md),
         StreamBuilder<List<Map<String, dynamic>>>(
@@ -491,7 +476,7 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
             if (snap.data!.isEmpty) {
               return const _Empty9(
                 title: 'No admin records yet',
-                body: 'Admin records appear here once an admin signs in.',
+                body: 'Admin records appear here once an admin registers.',
               );
             }
             return Card(
@@ -509,52 +494,10 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
                           color: _statusColor9(role),
                         ),
                         TextButton(
-                          onPressed: () => _changeRole(context, doc),
-                          child: const Text('Change role'),
-                        ),
-                        TextButton(
                           onPressed: () => _revoke(context, doc),
                           child: const Text('Revoke access'),
                         ),
                       ],
-                    ),
-                  );
-                }).toList(),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'Invitations',
-          style: AppTextStyles.themed(context, AppTextStyles.title),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        StreamBuilder<List<Map<String, dynamic>>>(
-          stream: widget.firestore.watchDocs('admin_invites'),
-          builder: (
-            BuildContext context,
-            AsyncSnapshot<List<Map<String, dynamic>>> snap,
-          ) {
-            if (!snap.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snap.data!.isEmpty) {
-              return const Text('No invitations yet.');
-            }
-            return Card(
-              child: Column(
-                children: snap.data!.map((Map<String, dynamic> doc) {
-                  return ListTile(
-                    title: Text(_s(doc, 'email')),
-                    subtitle: Text(
-                      'Role ${_s(doc, 'role')}  •  ${_stamp(doc['createdAt'])}',
-                    ),
-                    trailing: _Pill9(
-                      label: _s(doc, 'status').isEmpty
-                          ? 'pending'
-                          : _s(doc, 'status'),
-                      color: _statusColor9(_s(doc, 'status')),
                     ),
                   );
                 }).toList(),
@@ -600,138 +543,6 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
     );
   }
 
-  Future<void> _showInvite(BuildContext context) async {
-    final TextEditingController email = TextEditingController();
-    String role = 'admin';
-    await showDialog<void>(
-      context: context,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setDialog) {
-            return AlertDialog(
-              title: const Text('Invite admin'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  _field9(label: 'Email', controller: email),
-                  DropdownButtonFormField<String>(
-                    initialValue: role,
-                    decoration:
-                        const InputDecoration(labelText: 'Role'),
-                    items: _roles
-                        .map(
-                          (String value) => DropdownMenuItem<String>(
-                            value: value,
-                            child: Text(value),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (String? value) {
-                      if (value != null) setDialog(() => role = value);
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  const Text(
-                    'The invitee signs in once in the admin app, then the owner sets the role here.',
-                  ),
-                ],
-              ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    final String address = email.text.trim();
-                    if (address.isEmpty) return;
-                    await widget.firestore.saveDoc(
-                      'admin_invites',
-                      DateTime.now()
-                          .millisecondsSinceEpoch
-                          .toString(),
-                      <String, Object?>{
-                        'email': address,
-                        'role': role,
-                        'status': 'pending',
-                        'invitedBy': 'owner',
-                      },
-                      isNew: true,
-                    );
-                    await _audit(
-                      widget.firestore,
-                      'admin_invited',
-                      address,
-                      'Invited as $role.',
-                    );
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                      _toast9(context, 'Invitation saved.');
-                    }
-                  },
-                  child: const Text('Save invitation'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _changeRole(
-    BuildContext context,
-    Map<String, dynamic> doc,
-  ) async {
-    String role = _s(doc, 'role').isEmpty ? 'admin' : _s(doc, 'role');
-    await showDialog<void>(
-      context: context,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setDialog) {
-            return AlertDialog(
-              title: Text('Role for ${_s(doc, 'email')}'),
-              content: DropdownButtonFormField<String>(
-                initialValue: _roles.contains(role) ? role : 'admin',
-                decoration: const InputDecoration(labelText: 'Role'),
-                items: _roles
-                    .map(
-                      (String value) => DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (String? value) {
-                  if (value != null) setDialog(() => role = value);
-                },
-              ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    await widget.firestore.saveDoc('admins', _s(doc, 'id'),
-                        <String, Object?>{'role': role});
-                    await _audit(widget.firestore, 'admin_role_changed',
-                        _s(doc, 'email'), 'Role changed to $role.');
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                      _toast9(context, 'Role changed to $role.');
-                    }
-                  },
-                  child: const Text('Save role'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
   Future<void> _revoke(
     BuildContext context,
     Map<String, dynamic> doc,
@@ -743,11 +554,10 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
       'Revoke access',
     );
     if (!ok) return;
-    await widget.firestore.saveDoc(
-      'admins',
-      _s(doc, 'id'),
-      <String, Object?>{'role': 'revoked'},
-    );
+    // Deleting the slot document frees the slot for an
+    // allowlisted email. The revoked account itself stays in
+    // Auth, but the admin gate denies it without a slot.
+    await widget.firestore.deleteDoc('admins', _s(doc, 'id'));
     await _audit(widget.firestore, 'admin_revoked', _s(doc, 'email'),
         'Admin access revoked.');
     if (context.mounted) {

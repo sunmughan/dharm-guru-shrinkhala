@@ -63,5 +63,19 @@ void main() {
       expect(storageRules.contains('allow read, write: if true'), isFalse);
       expect(storageRules.contains('allow read: if true'), isFalse);
     });
+
+    test('RULES-09 admin access lives in two fixed slots, not per uid docs',
+        () {
+      expect(rules.contains('match /admins/{slot}'), isTrue);
+      expect(rules.contains('match /admins/{uid}'), isFalse);
+      expect(
+        rules.contains("slot == 'slot1' || slot == 'slot2'"),
+        isTrue,
+      );
+      expect(rules.contains('_isAllowlistedEmail'), isTrue);
+      expect(rules.contains('match /admin_config/{doc}'), isTrue);
+      expect(rules.contains('match /admin_invites'), isFalse);
+      expect(rules.contains('admin@gmail.com'), isFalse);
+    });
   });
 }

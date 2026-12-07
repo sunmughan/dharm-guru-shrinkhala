@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/design_tokens.dart';
 import '../services/admin_metrics.dart';
 import 'admin_phase9_screens.dart';
+import 'admin_setup_screen.dart';
 import 'auth_screen.dart';
 import 'screens.dart';
 import '../services/astrologer_service.dart';
@@ -153,32 +154,18 @@ class _DharmGuruAdminAppState extends State<DharmGuruAdminApp> {
     _splashDone = !widget.showSplash;
   }
 
-  /// Admin gate. A Google account that signs in to the admin app
-  /// gets its owner record created first, so whoever creates an
-  /// account once through Google in the admin app can use admin
-  /// access. The default admin account passes through the
-  /// seeded email check in isAdminUser. Everyone else needs an
-  /// admins document with role owner.
+  /// Admin gate. Only the two slot holders pass: the check
+  /// reads the admins/slot1 and admins/slot2 documents for
+  /// this uid with role owner. Nothing here creates an admin
+  /// record: accounts are registered only on the setup screen,
+  /// behind the invite code, and the rules enforce the same.
   ///
   /// Failures are thrown, never swallowed: the gate shows an
   /// honest error with a retry button instead of a spinner that
-  /// never ends. A failed owner record write used to be
-  /// swallowed here, which left a first time Google admin on
-  /// the denied screen with no way to know the write failed.
+  /// never ends.
   Future<bool> _checkAdminAccess(String uid) async {
-    final String? email = _auth.currentUserEmail;
-    if (_auth.currentUserHasGoogleProvider) {
-      try {
-        await _firestore.ensureAdminDoc(uid, email ?? '');
-      } catch (error) {
-        throw StateError(
-          'Could not create your admin record. Check your '
-          'connection and try again. ($error)',
-        );
-      }
-    }
     try {
-      return await _firestore.isAdminUser(uid: uid, email: email);
+      return await _firestore.isAdmin(uid);
     } catch (error) {
       throw StateError(
         'Could not check your admin access. Check your '
@@ -258,12 +245,26 @@ class _DharmGuruAdminAppState extends State<DharmGuruAdminApp> {
             ),
           );
         }
-        if (snapshot.data == false) {
-          return _app(home: AuthScreen(authService: _auth));
+        if (snapshot.data == false || _auth.currentUserIsAnonymous) {
+          // Signed out, or signed in anonymously for setup:
+          // the router opens the setup screen while a slot is
+          // free, else the sign in screen. Anonymous sign in
+          // holds no admin access.
+          return _app(
+            home: _AdminSignedOutRouter(
+              auth: _auth,
+              firestore: _firestore,
+            ),
+          );
         }
         final String? uid = _auth.currentUserId;
         if (uid == null) {
-          return _app(home: AuthScreen(authService: _auth));
+          return _app(
+            home: _AdminSignedOutRouter(
+              auth: _auth,
+              firestore: _firestore,
+            ),
+          );
         }
         return FutureBuilder<bool>(
           future: _adminCheckFor(uid),
@@ -319,6 +320,94 @@ String _plainError(Object? error) {
     if (text.startsWith(prefix)) return text.substring(prefix.length);
   }
   return text;
+}
+
+/// Signed out routing for the admin app. Signs in
+/// anonymously once, so a fresh install can read the setup
+/// config, then opens the setup screen while a slot is free
+/// and the sign in screen once both slots are taken. The
+/// setup state is loaded once per widget lifetime; a failed
+/// claim is enforced by the slot transaction, not by this
+/// cached read.
+class _AdminSignedOutRouter extends StatefulWidget {
+  const _AdminSignedOutRouter({
+    required this.auth,
+    required this.firestore,
+  });
+
+  final AuthService auth;
+  final FirestoreService firestore;
+
+  @override
+  State<_AdminSignedOutRouter> createState() => _AdminSignedOutRouterState();
+}
+
+class _AdminSignedOutRouterState extends State<_AdminSignedOutRouter> {
+  Future<AdminSetup>? _setupFuture;
+  bool _forceSignIn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _setupFuture = _loadSetup();
+  }
+
+  Future<AdminSetup> _loadSetup() async {
+    if (widget.auth.currentUserId == null) {
+      await widget.auth.signInAnonymously();
+    }
+    return widget.firestore.getAdminSetup();
+  }
+
+  void _reload() {
+    setState(() {
+      _setupFuture = _loadSetup();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AdminSetup>(
+      future: _setupFuture,
+      builder: (BuildContext context, AsyncSnapshot<AdminSetup> snap) {
+        if (snap.hasError) {
+          return _AdminCheckErrorScreen(
+            message: 'Could not load admin setup. '
+                '${_plainError(snap.error)}',
+            onRetry: _reload,
+            onSignOut: () => widget.auth.signOut(),
+          );
+        }
+        if (!snap.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final AdminSetup setup = snap.data!;
+        if (setup.codeHash == null) {
+          return _AdminCheckErrorScreen(
+            message: 'Admin setup is not ready yet. The owner finishes '
+                'the setup in the Firebase console first, then this '
+                'screen opens.',
+            onRetry: _reload,
+            onSignOut: () => widget.auth.signOut(),
+          );
+        }
+        if (_forceSignIn || (!setup.slot1Free && !setup.slot2Free)) {
+          return AuthScreen(
+            authService: widget.auth,
+            allowSignUp: false,
+          );
+        }
+        return AdminSetupScreen(
+          setup: setup,
+          authService: widget.auth,
+          firestoreService: widget.firestore,
+          onShowSignIn: () => setState(() => _forceSignIn = true),
+        );
+      },
+    );
+  }
 }
 
 class _FirebaseSetupNeededScreen extends StatelessWidget {
@@ -386,9 +475,8 @@ class _AdminDeniedScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
-              'Signed in as $email. Only the owner can open the admin panel. '
-              'The owner enables admin access by creating an admins record '
-              'for this account in the Firebase console. See FIREBASE-SETUP.md.',
+              'Signed in as $email. Only the two admin accounts can open the admin panel. '
+              'If this account should have access, run admin setup with the invite code first.',
               style: AppTextStyles.themed(context, AppTextStyles.body),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -3765,6 +3853,10 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
       TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
+  final TextEditingController _newInviteCodeController =
+      TextEditingController();
+  final TextEditingController _confirmInviteCodeController =
+      TextEditingController();
 
   String? _language;
   AppUserProfile? _profile;
@@ -3774,6 +3866,8 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
   String? _emailError;
   String? _passwordNote;
   String? _passwordError;
+  String? _inviteNote;
+  String? _inviteError;
   bool _busy = false;
 
   @override
@@ -3791,6 +3885,8 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
     _currentPasswordForEmailController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
+    _newInviteCodeController.dispose();
+    _confirmInviteCodeController.dispose();
     super.dispose();
   }
 
@@ -3934,6 +4030,52 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
     } catch (error) {
       if (mounted) {
         setState(() => _passwordError = AuthService.plainError(error));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  /// Changes the invite code: only its hash is stored, the
+  /// code itself never leaves this screen. Either admin can
+  /// change it; the new code gates the next registration.
+  Future<void> _changeInviteCode() async {
+    final String next = _newInviteCodeController.text;
+    if (next.length < 6) {
+      setState(
+        () => _inviteError =
+            'The invite code must be at least 6 characters.',
+      );
+      return;
+    }
+    if (next != _confirmInviteCodeController.text) {
+      setState(() => _inviteError = 'The invite codes do not match.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _inviteError = null;
+      _inviteNote = null;
+    });
+    try {
+      await widget.firestore.updateInviteCodeHash(
+        adminInviteCodeHash(next),
+      );
+      if (mounted) {
+        setState(() {
+          _inviteNote = 'Invite code changed.';
+          _newInviteCodeController.clear();
+          _confirmInviteCodeController.clear();
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _inviteError =
+              'Could not change the invite code. Check your connection and try again.',
+        );
       }
     } finally {
       if (mounted) {
@@ -4130,6 +4272,36 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
           _error(_passwordError),
           _note(_passwordNote),
         ],
+        const SizedBox(height: AppSpacing.lg),
+        _sectionTitle('Change invite code'),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'The invite code is needed to register a new admin. Only the two owner emails can register, and only while a slot is free.',
+          style: AppTextStyles.themed(context, AppTextStyles.body),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          controller: _newInviteCodeController,
+          obscureText: true,
+          decoration: const InputDecoration(
+            labelText: 'New invite code',
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          controller: _confirmInviteCodeController,
+          obscureText: true,
+          decoration: const InputDecoration(
+            labelText: 'Confirm invite code',
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        ElevatedButton(
+          onPressed: _busy ? null : _changeInviteCode,
+          child: const Text('Change invite code'),
+        ),
+        _error(_inviteError),
+        _note(_inviteNote),
         const SizedBox(height: AppSpacing.lg),
         OutlinedButton(
           onPressed: () => widget.auth.signOut(),
