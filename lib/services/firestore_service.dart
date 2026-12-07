@@ -27,9 +27,7 @@ bool isTransientFirestoreError(Object error) {
 /// The owner writes content from the admin app; the user app
 /// only reads published content.
 class FirestoreService {
-  // Private initializing formal, same as AuthService: no caller
-  // ever passes a firestore object in.
-  FirestoreService({this._firestore});
+  FirestoreService({FirebaseFirestore? firestore}) : _firestore = firestore;
 
   // Nullable on purpose: tests subclass this service and override
   // the methods below, so FirebaseFirestore.instance is never
@@ -158,7 +156,34 @@ class FirestoreService {
       if (!doc.exists) {
         return null;
       }
-      return <String, dynamic>{'id': uid, ...?doc.data()};
+      final Map<String, dynamic> base = <String, dynamic>{
+        'id': uid,
+        ...?doc.data(),
+      };
+      final String? activeId = base['activeBirthProfileId'] as String?;
+      if (activeId != null && activeId.isNotEmpty) {
+        final DocumentSnapshot<Map<String, dynamic>> activeDoc =
+            await _db.collection('users/$uid/birth_profiles').doc(activeId).get();
+        if (activeDoc.exists && activeDoc.data() != null) {
+          final Map<String, dynamic> ap = activeDoc.data()!;
+          for (final String key in <String>[
+            'name',
+            'dateOfBirth',
+            'timeOfBirth',
+            'placeOfBirth',
+            'latitude',
+            'longitude',
+            'rashi',
+            'nakshatra',
+            'tithiAtBirth',
+          ]) {
+            if (ap[key] != null) {
+              base[key] = ap[key];
+            }
+          }
+        }
+      }
+      return base;
     });
   }
 

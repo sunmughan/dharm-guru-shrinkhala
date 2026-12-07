@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'astro.dart';
+
 /// Google Places autocomplete for the place of birth field.
 /// Same Google Maps API family PixelGo HMS uses for its address
 /// autocomplete (Maps JavaScript API, Places library). The key
@@ -131,5 +133,37 @@ class PlaceAutocompleteService {
         await _getJson(placeDetailsUrl(placeId, apiKey));
     if (json == null) return null;
     return parsePlaceDetailsResponse(json);
+  }
+
+  /// Offline city search using the built-in [kIndianCities] catalog (including
+  /// major global cities), used when no Google Places API key is configured.
+  List<PlaceSuggestion> offlineSuggestions(String query) {
+    final String q = query.trim().toLowerCase();
+    if (q.length < 2) return <PlaceSuggestion>[];
+    final List<PlaceSuggestion> out = <PlaceSuggestion>[];
+    for (final AstroPlace place in kIndianCities) {
+      if (place.name.toLowerCase().contains(q)) {
+        out.add(
+          PlaceSuggestion(
+            description: place.name,
+            placeId: 'local:${place.name}',
+          ),
+        );
+        if (out.length >= 6) break;
+      }
+    }
+    return out;
+  }
+
+  PlaceDetails? offlineDetails(String placeId) {
+    if (!placeId.startsWith('local:')) return null;
+    final String name = placeId.substring('local:'.length);
+    final AstroPlace? found = placeFor(name);
+    if (found == null) return null;
+    return PlaceDetails(
+      description: found.name,
+      latitude: found.latitude,
+      longitude: found.longitude,
+    );
   }
 }

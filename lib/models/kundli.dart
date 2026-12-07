@@ -62,6 +62,11 @@ class PlanetDetail {
     required this.swami,
     required this.note,
     required this.longitude,
+    this.nakshatra = '',
+    this.pada = 1,
+    this.speedDegPerDay = 0.0,
+    this.isRetrograde = false,
+    this.isCombust = false,
   });
 
   final String name;
@@ -76,6 +81,12 @@ class PlanetDetail {
   /// divisional charts and dignity never re parse text.
   final double longitude;
 
+  final String nakshatra;
+  final int pada;
+  final double speedDegPerDay;
+  final bool isRetrograde;
+  final bool isCombust;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'name': name,
     'rashi': rashi,
@@ -84,6 +95,11 @@ class PlanetDetail {
     'swami': swami,
     'note': note,
     'longitude': longitude,
+    'nakshatra': nakshatra,
+    'pada': pada,
+    'speedDegPerDay': speedDegPerDay,
+    'isRetrograde': isRetrograde,
+    'isCombust': isCombust,
   };
 
   static PlanetDetail fromJson(Map<String, dynamic> json) => PlanetDetail(
@@ -94,6 +110,11 @@ class PlanetDetail {
     swami: json['swami'] as String? ?? '',
     note: json['note'] as String? ?? '',
     longitude: (json['longitude'] as num?)?.toDouble() ?? 0.0,
+    nakshatra: json['nakshatra'] as String? ?? '',
+    pada: (json['pada'] as num?)?.toInt() ?? 1,
+    speedDegPerDay: (json['speedDegPerDay'] as num?)?.toDouble() ?? 0.0,
+    isRetrograde: json['isRetrograde'] as bool? ?? false,
+    isCombust: json['isCombust'] as bool? ?? false,
   );
 }
 

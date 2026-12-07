@@ -682,18 +682,23 @@ class MatchingCalculator {
     ));
 
     final bool nadiDosha = firstNadi == secondNadi;
-    final String nadiException =
-        tradition.applyNadiException && nadiDosha &&
-                first.moonRashi == second.moonRashi &&
-                first.moonNakshatra != second.moonNakshatra
-            ? 'Nadi dosha cleared: same Moon rashi ${first.moonRashi} with different nakshatras.'
-            : '';
+    String nadiException = '';
+    if (tradition.applyNadiException && nadiDosha) {
+      if (first.moonRashi == second.moonRashi &&
+          first.moonNakshatra != second.moonNakshatra) {
+        nadiException =
+            'Nadi dosha cleared: same Moon rashi ${first.moonRashi} with different nakshatras.';
+      } else if (first.moonNakshatra == second.moonNakshatra &&
+          first.moonPada != second.moonPada) {
+        nadiException =
+            'Nadi dosha cleared: same nakshatra ${first.moonNakshatra} with different padas (${first.moonPada} and ${second.moonPada}).';
+      }
+    }
     rows.add(GunaScore(
       label: 'Nadi',
       score: nadiDosha ? 0 : 8,
       max: 8,
-      note: '$firstNadi and $secondNadi.'
-          '${nadiException.isEmpty && nadiDosha ? ' Same nakshatra different pada is not checked, the chart stores no pada.' : ''}',
+      note: '$firstNadi and $secondNadi.',
       rule: 'Different Nadi 8, same Nadi 0. An exception '
           'clears the dosha flag, it never adds points back.',
       isDosha: nadiDosha && nadiException.isEmpty,

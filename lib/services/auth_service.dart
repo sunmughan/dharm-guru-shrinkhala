@@ -25,9 +25,7 @@ class AuthMessageException implements Exception {
 /// Auth service: email and password, phone sign in and Google sign in.
 /// Phone verification uses Firebase Auth. No custom backend.
 class AuthService {
-  // Private initializing formal: only AuthService() with no argument
-  // is ever called, from any library, so no caller passes _auth.
-  AuthService({this._auth});
+  AuthService({FirebaseAuth? auth}) : _auth = auth;
 
   /// Web OAuth client for this Firebase project, shared by the
   /// user and admin apps. Passed as serverClientId so the native

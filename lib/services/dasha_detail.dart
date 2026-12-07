@@ -45,19 +45,19 @@ List<SubDashaSpan> splitDasha(
   String startLord,
   String level,
 ) {
-  final int totalDays = span.end.difference(span.start).inDays;
+  final int totalMs = span.end.difference(span.start).inMilliseconds;
   final int startIndex = kDashaOrder.indexOf(startLord);
   final List<SubDashaSpan> out = <SubDashaSpan>[];
   DateTime cursor = span.start;
   for (int i = 0; i < kDashaOrder.length; i++) {
     final String lord =
         kDashaOrder[(startIndex + i) % kDashaOrder.length];
-    final int days = i == kDashaOrder.length - 1
-        ? span.end.difference(cursor).inDays
-        : (totalDays * kDashaYears[lord]! / 120.0).round();
+    final int ms = i == kDashaOrder.length - 1
+        ? span.end.difference(cursor).inMilliseconds
+        : (totalMs * kDashaYears[lord]! / 120.0).round();
     final DateTime end = i == kDashaOrder.length - 1
         ? span.end
-        : cursor.add(Duration(days: days));
+        : cursor.add(Duration(milliseconds: ms));
     out.add(
       SubDashaSpan(lord: lord, start: cursor, end: end, level: level),
     );
@@ -67,12 +67,37 @@ List<SubDashaSpan> splitDasha(
 }
 
 /// The Antardashas of the Mahadasha running on [asOf].
+/// For the birth balance Mahadasha, splits the full Mahadasha and slices
+/// from [birthLocal] so the Antardasha dates are astronomically exact.
 List<SubDashaSpan> antardashas({
   required DateTime birthLocal,
   required DateTime asOf,
 }) {
   final DashaInfo maha =
       vimshottariDasha(birthLocal: birthLocal, asOf: asOf);
+  final int fullDays = (kDashaYears[maha.lord]! * 365.25).round();
+  final int actualDays = maha.end.difference(maha.start).inDays;
+  if (!maha.start.isAfter(birthLocal) && actualDays < fullDays - 1) {
+    final DateTime fullStart = maha.end.subtract(Duration(days: fullDays));
+    final List<SubDashaSpan> fullSplit = splitDasha(
+      DashaInfo(lord: maha.lord, start: fullStart, end: maha.end),
+      maha.lord,
+      'Antardasha',
+    );
+    return fullSplit
+        .where((SubDashaSpan s) => s.end.isAfter(birthLocal))
+        .map(
+          (SubDashaSpan s) => s.start.isBefore(birthLocal)
+              ? SubDashaSpan(
+                  lord: s.lord,
+                  start: birthLocal,
+                  end: s.end,
+                  level: s.level,
+                )
+              : s,
+        )
+        .toList();
+  }
   return splitDasha(maha, maha.lord, 'Antardasha');
 }
 

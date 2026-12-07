@@ -1,6 +1,7 @@
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme/design_tokens.dart';
@@ -13,6 +14,8 @@ import '../services/consult_booking.dart';
 import '../services/firestore_service.dart';
 import '../services/gochar.dart';
 import '../services/horoscope_periods.dart';
+import '../services/kundli_pdf.dart';
+import '../services/kundli_report.dart';
 import '../services/library_content.dart';
 import '../services/notification_prefs.dart';
 import '../services/numerology.dart';
@@ -242,13 +245,24 @@ class _GocharScreenState extends State<GocharScreen> {
           if (birth == null) {
             return const Center(child: Text('Your birth details could not be read.'));
           }
-          final KundliResult natal = KundliCalculator.calculate(
-            birthLocal: birth,
-            placeText: profile.placeLine,
-            timeKnown: !profile.birthTimeUnknown,
-          );
+          late final KundliResult natal;
+          late final GocharReading gochar;
+          try {
+            natal = KundliCalculator.calculate(
+              birthLocal: birth,
+              placeText: profile.placeLine,
+              timeKnown: !profile.birthTimeUnknown,
+            );
+            gochar = Gochar.forDate(natal: natal, asOf: DateTime.now());
+          } on ArgumentError catch (e) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.screenPadding),
+                child: Text(e.message?.toString() ?? 'Unknown birth place.'),
+              ),
+            );
+          }
           final DateTime now = DateTime.now();
-          final GocharReading gochar = Gochar.forDate(natal: natal, asOf: now);
           final DashaInfo dasha = vimshottariDasha(birthLocal: birth, asOf: now);
           final List<DashaInfo> timeline = vimshottariTimeline(birthLocal: birth);
           final String period = HoroscopePeriods.forBirth(
@@ -390,11 +404,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
         _showMsg(context, 'Your birth details could not be read.');
         return;
       }
-      final KundliResult kundli = KundliCalculator.calculate(
-        birthLocal: birth,
-        placeText: profile.placeLine,
-        timeKnown: !profile.birthTimeUnknown,
-      );
+      late final KundliResult kundli;
+      try {
+        kundli = KundliCalculator.calculate(
+          birthLocal: birth,
+          placeText: profile.placeLine,
+          timeKnown: !profile.birthTimeUnknown,
+        );
+      } on ArgumentError catch (e) {
+        if (!mounted) return;
+        _showMsg(context, e.message?.toString() ?? 'Unknown birth place.');
+        return;
+      }
       final String body = ReportBuilder.kundli(
         name: profile.name,
         birthLine: profile.birthLine,
@@ -464,6 +485,73 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
+  Future<void> _downloadKundliPdf() async {
+    final FirestoreService? firestore = widget.firestore;
+    final String? uid = widget.authService?.currentUserId;
+    if (firestore == null || uid == null) {
+      _showMsg(context, 'Sign in to export a PDF.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final Map<String, dynamic>? map = await firestore.getUserProfile(uid);
+      if (map == null) {
+        if (!mounted) return;
+        _showMsg(context, 'Complete your birth profile first.');
+        return;
+      }
+      final AppUserProfile profile = AppUserProfile.fromMap(map);
+      if (!profile.isComplete) {
+        if (!mounted) return;
+        _showMsg(context, 'Complete your birth profile first.');
+        return;
+      }
+      final DateTime? birth = parseBirthDateTime(
+        AppUserProfile.displayDate(profile.dateOfBirth!),
+        profile.birthTimeUnknown || profile.timeOfBirth == null
+            ? '12:00 PM'
+            : AppUserProfile.displayTime(profile.timeOfBirth!),
+      );
+      if (birth == null) {
+        if (!mounted) return;
+        _showMsg(context, 'Your birth details could not be read.');
+        return;
+      }
+      final KundliResult kundli = KundliCalculator.calculate(
+        birthLocal: birth,
+        placeText: profile.placeLine,
+        timeKnown: !profile.birthTimeUnknown,
+      );
+      final KundliPdfFonts fonts = await KundliPdfFonts.load();
+      final KundliReportData data = buildKundliReportData(
+        birth: BirthDetails(
+          name: profile.name,
+          dateOfBirth: AppUserProfile.displayDate(profile.dateOfBirth!),
+          timeOfBirth: profile.birthTimeUnknown || profile.timeOfBirth == null
+              ? 'Time unknown'
+              : AppUserProfile.displayTime(profile.timeOfBirth!),
+          placeOfBirth: profile.placeLine,
+          rashi: kundli.moonRashi,
+          nakshatra: kundli.moonNakshatra,
+          tithiAtBirth: kundli.tithiAtBirth,
+        ),
+        kundli: kundli,
+        chartKind: 'Lagna Chart',
+        generatedAt: DateTime.now(),
+      );
+      final bytes = await KundliPdfBuilder.build(data, fonts: fonts);
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: 'kundli_${profile.name.replaceAll(' ', '_')}.pdf',
+      );
+    } on ArgumentError catch (e) {
+      if (!mounted) return;
+      _showMsg(context, e.message?.toString() ?? 'Unknown birth place.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final FirestoreService? firestore = widget.firestore;
@@ -474,7 +562,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: <Widget>[
           Text(
-            'Reports are text built from your real kundli and panchang. PDF download is not available yet.',
+            'Generate text or PDF reports from your real kundli and panchang.',
             style: AppTextStyles.themed(context, AppTextStyles.body),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -483,6 +571,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
             child: ElevatedButton(
               onPressed: _busy ? null : _generateKundliReport,
               child: const Text('Generate Kundli report'),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : _downloadKundliPdf,
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              label: const Text('Download Kundli PDF'),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -1189,31 +1286,35 @@ class MyBookingsScreen extends StatelessWidget {
     final bool? saved = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text('Review ${_docStr(booking, 'astrologerName')}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              DropdownButton<int>(
-                value: rating,
-                isExpanded: true,
-                items: <int>[1, 2, 3, 4, 5]
-                    .map((int v) => DropdownMenuItem<int>(
-                          value: v,
-                          child: Text('$v out of 5'),
-                        ))
-                    .toList(),
-                onChanged: (int? v) {
-                  if (v != null) rating = v;
-                },
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setDialogState) {
+            return AlertDialog(
+              title: Text('Review ${_docStr(booking, 'astrologerName')}'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  DropdownButton<int>(
+                    value: rating,
+                    isExpanded: true,
+                    items: <int>[1, 2, 3, 4, 5]
+                        .map((int v) => DropdownMenuItem<int>(
+                              value: v,
+                              child: Text('$v out of 5'),
+                            ))
+                        .toList(),
+                    onChanged: (int? v) {
+                      if (v != null) {
+                        setDialogState(() => rating = v);
+                      }
+                    },
+                  ),
+                  TextField(
+                    controller: text,
+                    decoration: const InputDecoration(labelText: 'Your review'),
+                    maxLines: 3,
+                  ),
+                ],
               ),
-              TextField(
-                controller: text,
-                decoration: const InputDecoration(labelText: 'Your review'),
-                maxLines: 3,
-              ),
-            ],
-          ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -1236,6 +1337,8 @@ class MyBookingsScreen extends StatelessWidget {
               child: const Text('Save review'),
             ),
           ],
+        );
+          },
         );
       },
     );
@@ -1261,7 +1364,7 @@ class MyBookingsScreen extends StatelessWidget {
       body: firestore == null || uid == null
           ? const Center(child: Text('Sign in to see your bookings.'))
           : StreamBuilder<List<Map<String, dynamic>>>(
-              stream: firestore.watchDocs('bookings'),
+              stream: firestore.watchDocs('consultations'),
               builder: (BuildContext context, AsyncSnapshot<List<Map<String, dynamic>>> snap) {
                 if (snap.hasError) {
                   return const Center(child: Text('Bookings could not be loaded.'));
@@ -1308,7 +1411,7 @@ class MyBookingsScreen extends StatelessWidget {
                                   TextButton(
                                     onPressed: () async {
                                       await firestore.saveDoc(
-                                        'bookings',
+                                        'consultations',
                                         _docStr(doc, 'id'),
                                         <String, Object?>{'status': 'cancelled'},
                                       );

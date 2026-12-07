@@ -28,11 +28,12 @@ void main() {
           kDashaOrder[(prevOrder + 1) % kDashaOrder.length],
         );
       }
-      final int totalDays = antars.fold(
+      final int totalMs = antars.fold(
         0,
-        (int sum, SubDashaSpan s) => sum + s.end.difference(s.start).inDays,
+        (int sum, SubDashaSpan s) =>
+            sum + s.end.difference(s.start).inMilliseconds,
       );
-      expect(totalDays, maha.end.difference(maha.start).inDays);
+      expect(totalMs, maha.end.difference(maha.start).inMilliseconds);
     });
 
     test('the first Antardasha is the longest for a Venus Mahadasha', () {
@@ -110,13 +111,16 @@ void main() {
       expect(parts.length, 9);
       expect(parts.first.start, detail.antardasha.start);
       expect(parts.last.end, detail.antardasha.end);
-      final int totalDays = parts.fold(
+      final int totalMs = parts.fold(
         0,
-        (int sum, SubDashaSpan s) => sum + s.end.difference(s.start).inDays,
+        (int sum, SubDashaSpan s) =>
+            sum + s.end.difference(s.start).inMilliseconds,
       );
       expect(
-        totalDays,
-        detail.antardasha.end.difference(detail.antardasha.start).inDays,
+        totalMs,
+        detail.antardasha.end
+            .difference(detail.antardasha.start)
+            .inMilliseconds,
       );
     });
   });

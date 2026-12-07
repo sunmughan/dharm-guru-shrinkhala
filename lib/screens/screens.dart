@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -13,6 +13,7 @@ import '../models/kundli.dart';
 import '../models/panchang.dart';
 import '../models/remedies.dart';
 import '../services/astro.dart';
+import '../services/calc_config_resolver.dart';
 import '../services/divisional.dart';
 import '../services/horoscope_periods.dart';
 import '../services/notification_prefs.dart';
@@ -26,6 +27,7 @@ import '../services/kundli_report.dart';
 import '../services/library_content.dart';
 import '../services/matching.dart';
 import '../services/notification_schedule.dart';
+import '../services/other_systems.dart';
 import '../services/panchang_extra.dart';
 import '../services/place_autocomplete.dart';
 import '../services/remedies_engine.dart';
@@ -1011,10 +1013,17 @@ class _KundliInputScreenState extends State<KundliInputScreen> {
   /// place text from the city list.
   double? _placeLatitude;
   double? _placeLongitude;
+  bool _pickingSuggestion = false;
 
   @override
   void initState() {
     super.initState();
+    _placeController.addListener(() {
+      if (!_pickingSuggestion) {
+        _placeLatitude = null;
+        _placeLongitude = null;
+      }
+    });
     final FirestoreService? firestore = widget.firestore;
     final String? uid = widget.authService?.currentUserId;
     if (firestore != null && uid != null) {
@@ -1084,8 +1093,10 @@ class _KundliInputScreenState extends State<KundliInputScreen> {
           PlaceAutocompleteField(
             controller: _placeController,
             onPlaceSelected: (PlaceDetails details) {
+              _pickingSuggestion = true;
               _placeLatitude = details.latitude;
               _placeLongitude = details.longitude;
+              _pickingSuggestion = false;
             },
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -1189,6 +1200,7 @@ class _KundliChartScreenState extends State<KundliChartScreen> {
           : widget.birth.timeOfBirth,
     );
     if (birth == null) return (result: null, error: 'date');
+    final ActiveCalcConfig cfg = CalcConfigResolver.current;
     try {
       return (
         result: KundliCalculator.calculate(
@@ -1197,6 +1209,8 @@ class _KundliChartScreenState extends State<KundliChartScreen> {
           timeKnown: widget.birth.timeOfBirth.isNotEmpty,
           latitude: widget.birth.latitude,
           longitude: widget.birth.longitude,
+          ayanamshaMode: cfg.ayanamsha,
+          nodeMode: cfg.nodeMode,
         ),
         error: null,
       );
@@ -1333,14 +1347,27 @@ class _KundliChartScreenState extends State<KundliChartScreen> {
                 child: const Text('See Planet Details'),
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () => _downloadPdfReport(kundli),
-                child: const Text('Download PDF report'),
+            if (CalcConfigResolver.current.enablePdfExport) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => _downloadPdfReport(kundli),
+                  child: const Text('Download PDF report'),
+                ),
               ),
-            ),
+            ],
+            if (CalcConfigResolver.current.enableJaimini ||
+                CalcConfigResolver.current.enableKp ||
+                CalcConfigResolver.current.enableLalKitab ||
+                CalcConfigResolver.current.enableWestern) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              _OtherSystemsSection(
+                birth: widget.birth,
+                kundli: kundli,
+                config: CalcConfigResolver.current,
+              ),
+            ],
           ],
         ],
       ),
@@ -1392,6 +1419,129 @@ class _KundliChartScreenState extends State<KundliChartScreen> {
         ),
       );
     }
+  }
+}
+
+class _OtherSystemsSection extends StatelessWidget {
+  const _OtherSystemsSection({
+    required this.birth,
+    required this.kundli,
+    required this.config,
+  });
+
+  final BirthDetails birth;
+  final KundliResult kundli;
+  final ActiveCalcConfig config;
+
+  @override
+  Widget build(BuildContext context) {
+    final DateTime? birthLocal = parseBirthDateTime(
+      birth.dateOfBirth,
+      birth.timeOfBirth.isEmpty ? '12:00 PM' : birth.timeOfBirth,
+    );
+    if (birthLocal == null) return const SizedBox.shrink();
+    final DateTime utc = DateTime.utc(
+      birthLocal.year,
+      birthLocal.month,
+      birthLocal.day,
+      birthLocal.hour,
+      birthLocal.minute,
+    ).subtract(Duration(minutes: kundli.utcOffsetMinutes));
+
+    final JaiminiReading? jaimini = config.enableJaimini
+        ? JaiminiSystem.analyze(kundli: kundli, birthLocal: birthLocal)
+        : null;
+    final KpReading? kp = config.enableKp
+        ? KpSystem.analyze(utc: utc, place: kundli.place)
+        : null;
+    final LalKitabReading? lalKitab = config.enableLalKitab
+        ? LalKitabSystem.analyze(
+            kundli: kundli,
+            age: DateTime.now().year - birthLocal.year + 1,
+          )
+        : null;
+    final WesternReading? western = config.enableWestern
+        ? WesternSystem.analyze(utc: utc, place: kundli.place)
+        : null;
+
+    return Card(
+      child: ExpansionTile(
+        title: Text(
+          'Other Astrology Systems',
+          style: AppTextStyles.themed(context, AppTextStyles.title),
+        ),
+        subtitle: const Text('Jaimini, KP, Lal Kitab & Western'),
+        childrenPadding: const EdgeInsets.all(AppSpacing.md),
+        children: <Widget>[
+          if (jaimini != null) ...<Widget>[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Jaimini • Atmakaraka: ${jaimini.atmakaraka}',
+                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              jaimini.karakas
+                  .map((CharaKarakaEntry k) => '${k.karaka}: ${k.planet}')
+                  .join(' • '),
+              style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (kp != null) ...<Widget>[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'KP • Ascendant Sub-Lord: ${kp.cusps.first.subLord}',
+                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              '7th Cusp Sub-Lord: ${kp.cusps[6].subLord} • 10th Cusp Sub-Lord: ${kp.cusps[9].subLord}',
+              style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (lalKitab != null) ...<Widget>[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Lal Kitab • Varshphal Year ${lalKitab.varshphalYear}',
+                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              lalKitab.debts.isEmpty
+                  ? 'No major Rinn (karmic debt) triggered.'
+                  : lalKitab.debts.join('\n'),
+              style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (western != null) ...<Widget>[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Western Tropical • Sun ${western.signs['Sun']}, Moon ${western.signs['Moon']}, Rising ${western.signs['Ascendant']}',
+                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              western.aspects
+                  .take(4)
+                  .map((WesternAspect a) => '${a.first} ${a.type} ${a.second}')
+                  .join(' • '),
+              style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 
@@ -1707,17 +1857,30 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
         final List<Map<String, dynamic>> published = snap.data!
             .where((Map<String, dynamic> d) => str(d, 'status') == 'published')
             .toList();
-        if (published.isEmpty) {
+        if (published.isEmpty && _period == 'daily') {
           return const _HoroscopeNotReady();
         }
         published.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
             str(b, 'date').compareTo(str(a, 'date')));
-        final Map<String, dynamic> doc = published.first;
         return FutureBuilder<Map<String, dynamic>?>(
           future: _profileFuture,
           builder: (BuildContext context, AsyncSnapshot<Map<String, dynamic>?> psnap) {
             final AppUserProfile? profile =
                 psnap.data == null ? null : AppUserProfile.fromMap(psnap.data!);
+            final String userRashi =
+                (psnap.data?['rashi'] as String? ?? '').trim().toLowerCase();
+            final Map<String, dynamic> doc = published.isEmpty
+                ? <String, dynamic>{
+                    'rashi': (psnap.data?['rashi'] as String?) ?? 'Your Rashi',
+                    'date': '',
+                    'summary': '',
+                  }
+                : published.firstWhere(
+                    (Map<String, dynamic> d) =>
+                        userRashi.isNotEmpty &&
+                        str(d, 'rashi').trim().toLowerCase() == userRashi,
+                    orElse: () => published.first,
+                  );
             return _HoroscopeView(
               entry: HoroscopeEntry(
                 rashi: str(doc, 'rashi'),
@@ -3514,6 +3677,91 @@ class _LibraryBody extends StatelessWidget {
             ),
           ),
         ),
+        if (firestore != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            'Published Guides',
+            style: AppTextStyles.themed(context, AppTextStyles.title),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Builder(
+            builder: (BuildContext context) {
+              Stream<List<Map<String, dynamic>>>? stream;
+              try {
+                stream = firestore!.watchDocs('library_items');
+              } catch (_) {
+                stream = null;
+              }
+              if (stream == null) {
+                return Text(
+                  'No published guides yet.',
+                  style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                );
+              }
+              return StreamBuilder<List<Map<String, dynamic>>>(
+                stream: stream,
+                builder: (
+                  BuildContext context,
+                  AsyncSnapshot<List<Map<String, dynamic>>> snap,
+                ) {
+                  final List<Map<String, dynamic>> items =
+                      (snap.data ?? <Map<String, dynamic>>[])
+                          .where((Map<String, dynamic> d) =>
+                              str(d, 'status') == 'published')
+                          .toList();
+                  if (items.isEmpty) {
+                    return Text(
+                      'No published guides yet.',
+                      style: AppTextStyles.themed(
+                        context,
+                        AppTextStyles.bodySmall,
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: items.map((Map<String, dynamic> item) {
+                      return Card(
+                        child: ListTile(
+                          leading: const Icon(
+                            Icons.menu_book_outlined,
+                            color: AppColors.deepSaffron,
+                          ),
+                          title: Text(str(item, 'title')),
+                          subtitle: Text(
+                            str(item, 'category'),
+                            style: AppTextStyles.themed(
+                              context,
+                              AppTextStyles.bodySmall,
+                            ),
+                          ),
+                          onTap: () => showDialog<void>(
+                            context: context,
+                            builder: (BuildContext ctx) => AlertDialog(
+                              title: Text(str(item, 'title')),
+                              content: SingleChildScrollView(
+                                child: Text(
+                              str(item, 'content').isNotEmpty
+                                  ? str(item, 'content')
+                                  : str(item, 'body'),
+                            ),
+                              ),
+                              actions: <Widget>[
+                                TextButton(
+                                  onPressed: () => Navigator.of(ctx).pop(),
+                                  child: const Text('Close'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  );
+                },
+              );
+            },
+          ),
+        ],
       ],
     );
   }
@@ -3629,7 +3877,7 @@ class ConsultScreen extends StatelessWidget {
     );
     if (result == null || !context.mounted) return;
     await firestore!.addDoc(
-      'bookings',
+      'consultations',
       ConsultBookingForm.payload(
         userId: uid,
         astrologerId: str(doc, 'id'),

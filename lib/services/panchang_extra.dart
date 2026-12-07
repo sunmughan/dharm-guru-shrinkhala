@@ -568,12 +568,13 @@ const List<int> kChoghadiyaFirstLord = <int>[3, 4, 2, 5, 1, 6, 0];
 TimeWindow _partWindow(
   String label,
   double sunrise,
+  double slotHours,
   int part,
 ) =>
     TimeWindow(
       label: label,
-      startHours: sunrise + part * 1.5,
-      endHours: sunrise + (part + 1) * 1.5,
+      startHours: sunrise + part * slotHours,
+      endHours: sunrise + (part + 1) * slotHours,
     );
 
 List<ChoghadiyaSegment> _choghadiya(
@@ -691,20 +692,27 @@ class DayWindows {
 /// Choghadiya for a date and a place.
 DayWindows dayWindows(DateTime day, AstroPlace place) {
   final SunTimes times = sunTimesFor(day, place);
+  final double daySpan = (times.sunset - times.sunrise) > 0
+      ? (times.sunset - times.sunrise)
+      : 12.0;
+  final double slot = daySpan / 8.0;
   final int weekdayIndex = day.weekday - 1;
   final TimeWindow rahu = _partWindow(
     'Rahu Kaal',
     times.sunrise,
+    slot,
     kRahuKaalParts[weekdayIndex],
   );
   final TimeWindow yamaganda = _partWindow(
     'Yamaganda',
     times.sunrise,
+    slot,
     kYamagandaParts[weekdayIndex],
   );
   final TimeWindow gulika = _partWindow(
     'Gulika',
     times.sunrise,
+    slot,
     kGulikaParts[weekdayIndex],
   );
   final TimeWindow brahma = TimeWindow(

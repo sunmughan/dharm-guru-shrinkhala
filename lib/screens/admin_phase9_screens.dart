@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../core/theme/design_tokens.dart';
 import '../services/auth_service.dart';
@@ -1131,6 +1131,19 @@ class _CalcConfigScreenState extends State<CalcConfigScreen> {
     if (!AdminMetrics.nodeModes.contains(nodes)) {
       nodes = AdminMetrics.nodeModes.first;
     }
+    String ephemeris = doc == null
+        ? AdminMetrics.ephemerisModes.first
+        : _s(doc, 'ephemeris');
+    if (!AdminMetrics.ephemerisModes.contains(ephemeris)) {
+      ephemeris = AdminMetrics.ephemerisModes.first;
+    }
+    bool enableJaimini = doc?['enableJaimini'] as bool? ?? true;
+    bool enableKp = doc?['enableKp'] as bool? ?? true;
+    bool enableLalKitab = doc?['enableLalKitab'] as bool? ?? true;
+    bool enableWestern = doc?['enableWestern'] as bool? ?? true;
+    bool showRetrogradeCombust = doc?['showRetrogradeCombust'] as bool? ?? true;
+    bool enableOfflineCities = doc?['enableOfflineCities'] as bool? ?? true;
+    bool enablePdfExport = doc?['enablePdfExport'] as bool? ?? true;
     DateTime effective = DateTime.now();
     final String savedEffective = doc == null ? '' : _s(doc, 'effectiveDate');
     if (savedEffective.isNotEmpty) {
@@ -1149,6 +1162,14 @@ class _CalcConfigScreenState extends State<CalcConfigScreen> {
                 'zodiacSystem': zodiac,
                 'houseSystem': houses,
                 'nodeMode': nodes,
+                'ephemeris': ephemeris,
+                'enableJaimini': enableJaimini,
+                'enableKp': enableKp,
+                'enableLalKitab': enableLalKitab,
+                'enableWestern': enableWestern,
+                'showRetrogradeCombust': showRetrogradeCombust,
+                'enableOfflineCities': enableOfflineCities,
+                'enablePdfExport': enablePdfExport,
                 'region': region.text.trim(),
                 'panchangConfig': panchang.text.trim(),
                 'effectiveDate':
@@ -1229,6 +1250,61 @@ class _CalcConfigScreenState extends State<CalcConfigScreen> {
                       value: nodes,
                       options: AdminMetrics.nodeModes,
                       onChanged: (String v) => setDialog(() => nodes = v),
+                    ),
+                    _dropdown9(
+                      label: 'Ephemeris engine',
+                      value: ephemeris,
+                      options: AdminMetrics.ephemerisModes,
+                      onChanged: (String v) =>
+                          setDialog(() => ephemeris = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Show Retrograde & Combustion'),
+                      value: showRetrogradeCombust,
+                      onChanged: (bool v) =>
+                          setDialog(() => showRetrogradeCombust = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Enable Jaimini System'),
+                      value: enableJaimini,
+                      onChanged: (bool v) =>
+                          setDialog(() => enableJaimini = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Enable KP System'),
+                      value: enableKp,
+                      onChanged: (bool v) => setDialog(() => enableKp = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Enable Lal Kitab'),
+                      value: enableLalKitab,
+                      onChanged: (bool v) =>
+                          setDialog(() => enableLalKitab = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Enable Western System'),
+                      value: enableWestern,
+                      onChanged: (bool v) =>
+                          setDialog(() => enableWestern = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Enable Offline Global Cities'),
+                      value: enableOfflineCities,
+                      onChanged: (bool v) =>
+                          setDialog(() => enableOfflineCities = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Enable PDF Export'),
+                      value: enablePdfExport,
+                      onChanged: (bool v) =>
+                          setDialog(() => enablePdfExport = v),
                     ),
                     _field9(label: 'Region', controller: region),
                     _field9(

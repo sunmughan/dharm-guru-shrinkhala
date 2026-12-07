@@ -1,5 +1,6 @@
 import 'astro.dart';
 import 'festivals.dart';
+import 'panchang_extra.dart';
 import '../models/festival_day.dart';
 import '../models/kundli.dart';
 
@@ -64,12 +65,24 @@ List<FestivalDay> festivalDays({
   for (int i = 0; i < days; i++) {
     final DateTime day = start.add(Duration(days: i));
     final String tithi = PanchangCalculator.forDate(day, place).tithi;
+    final String tithiName = tithi.split(' till ').first;
     final String base =
-        tithi.replaceFirst('Shukla ', '').replaceFirst('Krishna ', '');
-    final String? observance = kFestivalTithis[base];
+        tithiName.replaceFirst('Shukla ', '').replaceFirst('Krishna ', '');
+    String? observance = kFestivalTithis[base];
+    String shownTithi = tithi;
+    if (observance == null) {
+      final int noonTithi = tithiNumberAtNoon(day);
+      if (noonTithi == 15) {
+        observance = kFestivalTithis['Purnima'];
+        shownTithi = 'Shukla Purnima';
+      } else if (noonTithi == 30) {
+        observance = kFestivalTithis['Amavasya'];
+        shownTithi = 'Krishna Amavasya';
+      }
+    }
     if (observance != null) {
       found.add(
-        FestivalDay(date: day, tithi: tithi, observance: observance),
+        FestivalDay(date: day, tithi: shownTithi, observance: observance),
       );
     }
   }

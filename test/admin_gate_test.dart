@@ -4,7 +4,7 @@ import 'package:dharm_guru_shrinkhala/screens/admin_screens.dart';
 import 'package:dharm_guru_shrinkhala/services/auth_service.dart';
 import 'package:dharm_guru_shrinkhala/services/firestore_service.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' as mui;
+import 'package:flutter/material.dart' as mui;
 
 /// A signed in Google account. The gate must create its admin
 /// record and let it in, or show an honest error, never a

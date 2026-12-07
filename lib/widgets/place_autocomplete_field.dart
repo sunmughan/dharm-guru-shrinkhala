@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../services/place_autocomplete.dart';
 
@@ -40,14 +40,24 @@ class _PlaceAutocompleteFieldState extends State<PlaceAutocompleteField> {
 
   void _onChanged(String text) {
     _debounce?.cancel();
-    if (!widget.service.hasKey || text.trim().length < 2) {
+    if (text.trim().length < 2) {
       setState(() => _suggestions = <PlaceSuggestion>[]);
+      return;
+    }
+    if (!widget.service.hasKey) {
+      setState(() {
+        _suggestions = widget.service.offlineSuggestions(text);
+        _loading = false;
+      });
       return;
     }
     _debounce = Timer(const Duration(milliseconds: 350), () async {
       setState(() => _loading = true);
-      final List<PlaceSuggestion> found =
+      List<PlaceSuggestion> found =
           await widget.service.fetchSuggestions(text);
+      if (found.isEmpty) {
+        found = widget.service.offlineSuggestions(text);
+      }
       if (!mounted) return;
       setState(() {
         _suggestions = found;
@@ -57,8 +67,9 @@ class _PlaceAutocompleteFieldState extends State<PlaceAutocompleteField> {
   }
 
   Future<void> _pick(PlaceSuggestion suggestion) async {
-    final PlaceDetails? details =
-        await widget.service.fetchDetails(suggestion.placeId);
+    final PlaceDetails? details = suggestion.placeId.startsWith('local:')
+        ? widget.service.offlineDetails(suggestion.placeId)
+        : await widget.service.fetchDetails(suggestion.placeId);
     if (!mounted) return;
     setState(() => _suggestions = <PlaceSuggestion>[]);
     widget.controller.text = details?.description.isNotEmpty == true

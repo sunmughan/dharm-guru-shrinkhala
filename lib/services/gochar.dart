@@ -78,6 +78,10 @@ class Gochar {
       birthLocal: DateTime(asOf.year, asOf.month, asOf.day, 12),
       placeText: natal.place.name,
       timeKnown: true,
+      latitude: natal.place.latitude,
+      longitude: natal.place.longitude,
+      utcOffsetMinutes: natal.utcOffsetMinutes,
+      ianaTimezone: natal.ianaTimezone,
     );
     final String saturn = _planetRashi(transit, 'Saturn');
     final String jupiter = _planetRashi(transit, 'Jupiter');

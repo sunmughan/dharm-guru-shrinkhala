@@ -8,7 +8,7 @@ import 'package:dharm_guru_shrinkhala/services/chat_service.dart';
 import 'package:dharm_guru_shrinkhala/services/firestore_service.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// Phase 10 proof: the Hans Ojha astrologer workspace.
 ///

@@ -21,13 +21,15 @@ void main() {
     test('Monday 30 November 2026 Jaipur parts sit at the table offsets', () {
       final DateTime day = DateTime(2026, 11, 30);
       final DailyTimings timings = dailyTimings(day, kDefaultPlace);
-      final double sunrise = sunTimesFor(day, kDefaultPlace).sunrise;
-      expect(timings.rahuKaal.startHours, closeTo(sunrise + 1.5, 0.001));
-      expect(timings.rahuKaal.endHours, closeTo(sunrise + 3.0, 0.001));
-      expect(timings.yamaganda.startHours, closeTo(sunrise + 4.5, 0.001));
-      expect(timings.yamaganda.endHours, closeTo(sunrise + 6.0, 0.001));
-      expect(timings.gulika.startHours, closeTo(sunrise + 7.5, 0.001));
-      expect(timings.gulika.endHours, closeTo(sunrise + 9.0, 0.001));
+      final SunTimes times = sunTimesFor(day, kDefaultPlace);
+      final double sunrise = times.sunrise;
+      final double slot = (times.sunset - times.sunrise) / 8.0;
+      expect(timings.rahuKaal.startHours, closeTo(sunrise + slot * 1, 0.001));
+      expect(timings.rahuKaal.endHours, closeTo(sunrise + slot * 2, 0.001));
+      expect(timings.yamaganda.startHours, closeTo(sunrise + slot * 3, 0.001));
+      expect(timings.yamaganda.endHours, closeTo(sunrise + slot * 4, 0.001));
+      expect(timings.gulika.startHours, closeTo(sunrise + slot * 5, 0.001));
+      expect(timings.gulika.endHours, closeTo(sunrise + slot * 6, 0.001));
       expect(timings.brahmaMuhurat.startHours, closeTo(sunrise - 1.6, 0.001));
       expect(timings.brahmaMuhurat.endHours, closeTo(sunrise - 0.8, 0.001));
     });
@@ -35,10 +37,12 @@ void main() {
     test('Sunday 29 November 2026 parts use the Sunday row', () {
       final DateTime day = DateTime(2026, 11, 29);
       final DailyTimings timings = dailyTimings(day, kDefaultPlace);
-      final double sunrise = sunTimesFor(day, kDefaultPlace).sunrise;
-      expect(timings.rahuKaal.startHours, closeTo(sunrise + 10.5, 0.001));
-      expect(timings.yamaganda.startHours, closeTo(sunrise + 6.0, 0.001));
-      expect(timings.gulika.startHours, closeTo(sunrise + 9.0, 0.001));
+      final SunTimes times = sunTimesFor(day, kDefaultPlace);
+      final double sunrise = times.sunrise;
+      final double slot = (times.sunset - times.sunrise) / 8.0;
+      expect(timings.rahuKaal.startHours, closeTo(sunrise + slot * 7, 0.001));
+      expect(timings.yamaganda.startHours, closeTo(sunrise + slot * 4, 0.001));
+      expect(timings.gulika.startHours, closeTo(sunrise + slot * 6, 0.001));
     });
 
     test('Choghadiya day covers sunrise to sunset, Monday starts Amrit', () {

@@ -12,6 +12,7 @@
 # The Firebase SDKs ship their own consumer rules, but those did
 # not keep the implementation classes in this build, so these
 # explicit keeps are the fix. Do not remove them.
+-keep class com.codeair.dharm_guru_shrinkhala.** { *; }
 -keep class com.google.firebase.** { *; }
 -keep class com.google.android.gms.internal.firebase-auth-api.** { *; }
 -keep class io.flutter.plugins.firebase.** { *; }

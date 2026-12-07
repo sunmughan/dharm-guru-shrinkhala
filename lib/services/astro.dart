@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../core/performance.dart';
 import '../models/kundli.dart';
 import '../models/panchang.dart';
+import 'ephemeris.dart';
 
 /// Real Vedic astrology calculations, pure Dart, no network.
 ///
@@ -194,7 +195,12 @@ const List<String> kWeekdays = <String>[
 /// A place with the coordinates the calculations need.
 /// India has one time zone, so every city here is IST.
 class AstroPlace {
-  const AstroPlace(this.name, this.latitude, this.longitude);
+  const AstroPlace(
+    this.name,
+    this.latitude,
+    this.longitude, {
+    this.ianaTimezone = 'Asia/Kolkata',
+  });
 
   final String name;
 
@@ -203,6 +209,8 @@ class AstroPlace {
 
   /// Degrees east.
   final double longitude;
+
+  final String ianaTimezone;
 }
 
 const AstroPlace kDefaultPlace =
@@ -288,6 +296,26 @@ const List<AstroPlace> kIndianCities = <AstroPlace>[
   AstroPlace('Ambikapur', 23.1222, 83.1946),
   AstroPlace('Kanker', 20.2719, 81.4930),
   AstroPlace('Kawardha', 22.0104, 81.2426),
+  // Major international & South Asian cities with IANA timezones.
+  AstroPlace('Kathmandu', 27.7172, 85.3240, ianaTimezone: 'Asia/Kathmandu'),
+  AstroPlace('Colombo', 6.9271, 79.8612, ianaTimezone: 'Asia/Colombo'),
+  AstroPlace('Dhaka', 23.8103, 90.4125, ianaTimezone: 'Asia/Dhaka'),
+  AstroPlace('Dubai', 25.2048, 55.2708, ianaTimezone: 'Asia/Dubai'),
+  AstroPlace('Abu Dhabi', 24.4539, 54.3773, ianaTimezone: 'Asia/Dubai'),
+  AstroPlace('Singapore', 1.3521, 103.8198, ianaTimezone: 'Asia/Singapore'),
+  AstroPlace('Kuala Lumpur', 3.1390, 101.6869, ianaTimezone: 'Asia/Kuala_Lumpur'),
+  AstroPlace('Bangkok', 13.7563, 100.5018, ianaTimezone: 'Asia/Bangkok'),
+  AstroPlace('Tokyo', 35.6762, 139.6503, ianaTimezone: 'Asia/Tokyo'),
+  AstroPlace('London', 51.5074, -0.1278, ianaTimezone: 'Europe/London'),
+  AstroPlace('Paris', 48.8566, 2.3522, ianaTimezone: 'Europe/Paris'),
+  AstroPlace('Berlin', 52.5200, 13.4050, ianaTimezone: 'Europe/Berlin'),
+  AstroPlace('New York', 40.7128, -74.0060, ianaTimezone: 'America/New_York'),
+  AstroPlace('Los Angeles', 34.0522, -118.2437, ianaTimezone: 'America/Los_Angeles'),
+  AstroPlace('Chicago', 41.8781, -87.6298, ianaTimezone: 'America/Chicago'),
+  AstroPlace('Houston', 29.7604, -95.3698, ianaTimezone: 'America/Chicago'),
+  AstroPlace('Toronto', 43.6532, -79.3832, ianaTimezone: 'America/Toronto'),
+  AstroPlace('Sydney', -33.8688, 151.2093, ianaTimezone: 'Australia/Sydney'),
+  AstroPlace('Melbourne', -37.8136, 144.9631, ianaTimezone: 'Australia/Melbourne'),
 ];
 
 /// Finds a city by name inside free text like "Jaipur,
@@ -425,15 +453,7 @@ double tropicalLongitudeAt({
   required String planet,
   required DateTime utc,
 }) {
-  final double d = _dayNumber(utc.toUtc());
-  final ({double lon, double xs, double ys}) sun = _sunPosition(d);
-  return switch (planet) {
-    'Sun' => sun.lon,
-    'Moon' => _moonLongitude(d),
-    'Rahu' => _rahuLongitude(d),
-    'Ketu' => _norm(_rahuLongitude(d) + 180.0),
-    _ => _planetLongitude(planet, d, sun.xs, sun.ys),
-  };
+  return Ephemeris.tropicalLongitudeAt(planet, utc.toUtc());
 }
 
 /// Tropical ascendant in degrees at a UTC instant for a place.
@@ -443,7 +463,7 @@ double ascendantTropical({
   required DateTime utc,
   required AstroPlace place,
 }) {
-  return _ascendant(_dayNumber(utc.toUtc()), place);
+  return Ephemeris.houses(utc.toUtc(), place.latitude, place.longitude).ascendant;
 }
 
 /// UTC offset for a local time in India. IST is UTC plus 5
@@ -567,7 +587,14 @@ double _bodyAltitude({
 }) {
   final DateTime midnight = DateTime(day.year, day.month, day.day);
   double altitudeAt(DateTime local) {
-    final DateTime utc = local.subtract(utcOffset);
+    final DateTime utc = DateTime.utc(
+      local.year,
+      local.month,
+      local.day,
+      local.hour,
+      local.minute,
+      local.second,
+    ).subtract(utcOffset);
     final ({double ra, double dec}) eq =
         _moonEquatorial(_dayNumber(utc));
     return _bodyAltitude(
@@ -666,195 +693,50 @@ double _dayNumber(DateTime utc) {
       730530.0;
 }
 
-/// Lahiri ayanamsa in degrees for a day number.
+/// Lahiri ayanamsa in degrees for an engine day number (d = JD - 2451543.5).
 double ayanamsa(double d) {
-  final double fracYear = 2000.0 + d / 365.25;
-  return 23.851 + (fracYear - 2000.0) * 0.01397;
+  final double jd = 2451543.5 + d;
+  final double jde = jd + Ephemeris.deltaTSeconds(jd) / 86400.0;
+  return Ephemeris.lahiriAyanamsa(jde);
+}
+
+DateTime _utcFromDayNumber(double d) {
+  final int ms = ((d - 1.5) * 86400000.0).round();
+  return DateTime.utc(2000, 1, 1, 12).add(Duration(milliseconds: ms));
 }
 
 /// Tropical Sun position and its heliocentric ecliptic
 /// coordinates, used as the origin for the planets.
 ({double lon, double xs, double ys}) _sunPosition(double d) {
-  final double w = 282.9404 + 4.70935e-5 * d;
-  final double e = 0.016709 - 1.151e-9 * d;
-  final double m = 356.0470 + 0.9856002585 * d;
-  final double ecl = m +
-      (180.0 / math.pi) * e * _sinD(m) * (1.0 + e * _cosD(m));
-  final double x = _cosD(ecl) - e;
-  final double y = _sinD(ecl) * math.sqrt(1.0 - e * e);
-  final double v = _atan2D(y, x);
-  final double r = math.sqrt(x * x + y * y);
-  final double lon = _norm(v + w);
+  final double jde = 2451543.5 + d + Ephemeris.deltaTSeconds(2451543.5 + d) / 86400.0;
+  final ({double lon, double radiusAu}) sun = Ephemeris.sunApparent(jde);
   return (
-    lon: lon,
-    xs: r * _cosD(lon),
-    ys: r * _sinD(lon),
+    lon: sun.lon,
+    xs: sun.radiusAu * _cosD(sun.lon),
+    ys: sun.radiusAu * _sinD(sun.lon),
   );
 }
 
-/// Tropical Moon longitude in degrees, Schlyter, with the
-/// main perturbation terms.
+/// Tropical Moon longitude in degrees (ELP2000-82 truncated).
 double _moonLongitude(double d) {
-  final double n = 125.1228 - 0.0529538083 * d;
-  const double i = 5.1454;
-  final double w = 318.0634 + 0.1643573223 * d;
-  const double a = 60.2666;
-  const double e = 0.054900;
-  final double m = 115.3654 + 13.0649929509 * d;
-  final double ecl = m +
-      (180.0 / math.pi) * e * _sinD(m) * (1.0 + e * _cosD(m));
-  final double x = a * (_cosD(ecl) - e);
-  final double y = a * _sinD(ecl) * math.sqrt(1.0 - e * e);
-  final double v = _atan2D(y, x);
-  final double r = math.sqrt(x * x + y * y);
-  final double xh = r *
-      (_cosD(n) * _cosD(v + w) - _sinD(n) * _sinD(v + w) * _cosD(i));
-  final double yh = r *
-      (_sinD(n) * _cosD(v + w) + _cosD(n) * _sinD(v + w) * _cosD(i));
-  double lon = _atan2D(yh, xh);
-  final double ms = 356.0470 + 0.9856002585 * d;
-  final double ws = 282.9404 + 4.70935e-5 * d;
-  final double lm = _norm(n + w + m);
-  final double ls = _norm(ws + ms);
-  final double dd = _norm(lm - ls);
-  final double f = _norm(lm - n);
-  lon += -1.274 * _sinD(m - 2 * dd) +
-      0.658 * _sinD(2 * dd) -
-      0.186 * _sinD(ms) -
-      0.059 * _sinD(2 * m - 2 * dd) -
-      0.057 * _sinD(m - 2 * dd + ms) +
-      0.053 * _sinD(m + 2 * dd) +
-      0.046 * _sinD(2 * dd - ms) +
-      0.041 * _sinD(m - ms) -
-      0.035 * _sinD(dd) -
-      0.031 * _sinD(m + ms) -
-      0.015 * _sinD(2 * f - 2 * dd) +
-      0.011 * _sinD(m - 4 * dd);
-  return _norm(lon);
+  final double jde = 2451543.5 + d + Ephemeris.deltaTSeconds(2451543.5 + d) / 86400.0;
+  return Ephemeris.moonApparent(jde).lon;
 }
 
-/// Orbital elements for one planet, Schlyter: node, inclination,
-/// perihelion, semi major axis, eccentricity, mean anomaly.
-class _PlanetElements {
-  const _PlanetElements(this.n, this.i, this.w, this.a, this.e, this.m);
-
-  final double n;
-  final double i;
-  final double w;
-  final double a;
-  final double e;
-  final double m;
-}
-
-_PlanetElements _elements(String name, double d) {
-  return switch (name) {
-    'Mercury' => _PlanetElements(
-        48.3313 + 3.24587e-5 * d,
-        7.0047 + 5.00e-8 * d,
-        29.1241 + 1.01444e-5 * d,
-        0.387098,
-        0.205635 + 5.59e-10 * d,
-        168.6562 + 4.0923344368 * d,
-      ),
-    'Venus' => _PlanetElements(
-        76.6799 + 2.46590e-5 * d,
-        3.3946 + 2.75e-8 * d,
-        54.8910 + 1.38374e-5 * d,
-        0.723330,
-        0.006773 - 1.302e-9 * d,
-        48.0052 + 1.6021302244 * d,
-      ),
-    'Mars' => _PlanetElements(
-        49.5574 + 2.11081e-5 * d,
-        1.8497 - 1.78e-8 * d,
-        286.5016 + 2.92961e-5 * d,
-        1.523688,
-        0.093405 + 2.516e-9 * d,
-        18.6021 + 0.5240207766 * d,
-      ),
-    'Jupiter' => _PlanetElements(
-        100.4542 + 2.76854e-5 * d,
-        1.3030 - 1.557e-7 * d,
-        273.8777 + 1.64505e-5 * d,
-        5.20256,
-        0.048498 + 4.469e-9 * d,
-        19.8950 + 0.0830853001 * d,
-      ),
-    'Saturn' => _PlanetElements(
-        113.6634 + 2.38980e-5 * d,
-        2.4886 - 1.081e-7 * d,
-        339.3939 + 2.97661e-5 * d,
-        9.55475,
-        0.055546 - 9.499e-9 * d,
-        316.9670 + 0.0334442282 * d,
-      ),
-    _ => throw ArgumentError('No elements for $name'),
-  };
-}
-
-/// Geocentric tropical longitude of a planet, Schlyter.
+/// Geocentric apparent tropical longitude of a planet.
 double _planetLongitude(String name, double d, double xs, double ys) {
-  final _PlanetElements el = _elements(name, d);
-  final double ecl = el.m +
-      (180.0 / math.pi) *
-          el.e *
-          _sinD(el.m) *
-          (1.0 + el.e * _cosD(el.m));
-  final double x = el.a * (_cosD(ecl) - el.e);
-  final double y =
-      el.a * _sinD(ecl) * math.sqrt(1.0 - el.e * el.e);
-  final double v = _atan2D(y, x);
-  final double r = math.sqrt(x * x + y * y);
-  final double xh = r *
-      (_cosD(el.n) * _cosD(v + el.w) -
-          _sinD(el.n) * _sinD(v + el.w) * _cosD(el.i));
-  final double yh = r *
-      (_sinD(el.n) * _cosD(v + el.w) +
-          _cosD(el.n) * _sinD(v + el.w) * _cosD(el.i));
-  return _norm(_atan2D(yh + ys, xh + xs));
+  final double jde = 2451543.5 + d + Ephemeris.deltaTSeconds(2451543.5 + d) / 86400.0;
+  return Ephemeris.planetApparentLongitude(name, jde);
 }
 
 /// Mean lunar node (Rahu) tropical longitude in degrees.
 double _rahuLongitude(double d) =>
     _norm(125.1228 - 0.0529538083 * d);
 
-/// Tropical ascendant in degrees, from the day number and the
-/// place. Found as the intersection of the ecliptic plane and
-/// the horizon plane, taking the rising intersection.
+/// Tropical ascendant in degrees, from the day number and the place.
 double _ascendant(double d, AstroPlace place) {
-  final double jd = 2451543.5 + d;
-  final double gmst = _norm(
-    280.46061837 + 360.98564736629 * (jd - 2451545.0),
-  );
-  final double lst = _norm(gmst + place.longitude);
-  final double eps = 23.4393 - 3.563e-7 * d;
-  // Ecliptic north pole in equatorial coordinates:
-  // (0, -sin eps, cos eps).
-  final double nEclY = -_sinD(eps);
-  final double nEclZ = _cosD(eps);
-  // Zenith in equatorial coordinates.
-  final double lstR = lst * math.pi / 180.0;
-  final double latR = place.latitude * math.pi / 180.0;
-  final double zx = math.cos(latR) * math.cos(lstR);
-  final double zy = math.cos(latR) * math.sin(lstR);
-  final double zz = math.sin(latR);
-  // Intersection of the two planes: cross product of normals.
-  final double dx = nEclY * zz - nEclZ * zy;
-  final double dy = nEclZ * zx;
-  final double dz = -nEclY * zx;
-  // To ecliptic longitude.
-  final double epsR = eps * math.pi / 180.0;
-  final double xe = dx;
-  final double ye = dy * math.cos(epsR) + dz * math.sin(epsR);
-  double lon = _norm(_atan2D(ye, xe));
-  // Keep the rising intersection: hour angle must be negative.
-  final double ra = _norm(_atan2D(dy, dx));
-  double hourAngle = _norm(lst - ra);
-  if (hourAngle > 180.0) hourAngle -= 360.0;
-  if (hourAngle > 0) {
-    lon = _norm(lon + 180.0);
-  }
-  return lon;
+  final DateTime utc = _utcFromDayNumber(d);
+  return Ephemeris.houses(utc, place.latitude, place.longitude).ascendant;
 }
 
 int _rashiIndex(double siderealLon) =>
@@ -886,6 +768,11 @@ String _tithiName(double elongation) {
 String _nakshatraName(double moonSidereal) {
   final int index = (moonSidereal ~/ (40.0 / 3.0)) % 27;
   return kNakshatras[index];
+}
+
+int _nakshatraPada(double siderealLon) {
+  final double within = siderealLon % (40.0 / 3.0);
+  return (within ~/ (10.0 / 3.0)).clamp(0, 3) + 1;
 }
 
 String _yogaName(double sunSidereal, double moonSidereal) {
@@ -926,6 +813,9 @@ class KundliResult {
     required this.place,
     required this.placeApproximate,
     required this.timeApproximate,
+    this.moonPada = 1,
+    this.utcOffsetMinutes = 330,
+    this.ianaTimezone = 'Asia/Kolkata',
   });
 
   /// Lagna rashi name, for example Meena.
@@ -949,6 +839,10 @@ class KundliResult {
   /// True when the birth time was not known and noon was used.
   final bool timeApproximate;
 
+  final int moonPada;
+  final int utcOffsetMinutes;
+  final String ianaTimezone;
+
   /// Same planets with bhavas counted from the Moon sign,
   /// for the Moon chart. Lagna becomes the Moon rashi.
   KundliResult get moonChart {
@@ -964,6 +858,11 @@ class KundliResult {
         swami: p.swami,
         note: p.note,
         longitude: p.longitude,
+        nakshatra: p.nakshatra,
+        pada: p.pada,
+        speedDegPerDay: p.speedDegPerDay,
+        isRetrograde: p.isRetrograde,
+        isCombust: p.isCombust,
       );
     }).toList();
     return KundliResult(
@@ -976,6 +875,9 @@ class KundliResult {
       place: place,
       placeApproximate: placeApproximate,
       timeApproximate: timeApproximate,
+      moonPada: moonPada,
+      utcOffsetMinutes: utcOffsetMinutes,
+      ianaTimezone: ianaTimezone,
     );
   }
 }
@@ -1009,10 +911,15 @@ class KundliCalculator {
     bool timeKnown = true,
     double? latitude,
     double? longitude,
+    int? utcOffsetMinutes,
+    String ianaTimezone = 'Asia/Kolkata',
+    AyanamshaMode ayanamshaMode = AyanamshaMode.lahiri,
+    NodeMode nodeMode = NodeMode.mean,
   }) {
     final String key =
         '${birthLocal.toIso8601String()}|$placeText|$timeKnown|'
-        '$latitude|$longitude';
+        '$latitude|$longitude|$utcOffsetMinutes|$ianaTimezone|'
+        '${ayanamshaMode.name}|${nodeMode.name}';
     final KundliResult? cached = _cache.get(key);
     if (cached != null) return cached;
     final KundliResult result = _calculate(
@@ -1021,6 +928,10 @@ class KundliCalculator {
       timeKnown: timeKnown,
       latitude: latitude,
       longitude: longitude,
+      utcOffsetMinutes: utcOffsetMinutes,
+      ianaTimezone: ianaTimezone,
+      ayanamshaMode: ayanamshaMode,
+      nodeMode: nodeMode,
     );
     _cache.put(key, result);
     return result;
@@ -1032,6 +943,10 @@ class KundliCalculator {
     bool timeKnown = true,
     double? latitude,
     double? longitude,
+    int? utcOffsetMinutes,
+    String ianaTimezone = 'Asia/Kolkata',
+    AyanamshaMode ayanamshaMode = AyanamshaMode.lahiri,
+    NodeMode nodeMode = NodeMode.mean,
   }) {
     final AstroPlace place;
     if (latitude != null && longitude != null) {
@@ -1051,11 +966,26 @@ class KundliCalculator {
         : DateTime(
             birthLocal.year, birthLocal.month, birthLocal.day, 12,
           );
-    final DateTime utc = local.subtract(
-      indiaUtcOffset(local: local, longitude: place.longitude),
+    final String effectiveZone =
+        (ianaTimezone == 'Asia/Kolkata' && place.ianaTimezone != 'Asia/Kolkata')
+            ? place.ianaTimezone
+            : ianaTimezone;
+    final Duration offset = Ephemeris.resolveUtcOffset(
+      local: local,
+      ianaTimezone: effectiveZone,
+      longitude: place.longitude,
+      utcOffsetMinutes: utcOffsetMinutes,
     );
+    final DateTime utc = DateTime.utc(
+      local.year,
+      local.month,
+      local.day,
+      local.hour,
+      local.minute,
+      local.second,
+    ).subtract(offset);
     final double d = _dayNumber(utc);
-    final double ayan = ayanamsa(d);
+    final double ayan = ayanamshaFor(ayanamshaMode, d);
     final ({double lon, double xs, double ys}) sun = _sunPosition(d);
     final double moonTropical = _moonLongitude(d);
     final double sunSidereal = _norm(sun.lon - ayan);
@@ -1072,6 +1002,22 @@ class KundliCalculator {
       final int sign = _rashiIndex(sidereal);
       final int bhava = ((sign - lagnaIndex) % 12 + 12) % 12 + 1;
       final String rashi = kRashis[sign];
+      final String nak = _nakshatraName(sidereal);
+      final int pada = _nakshatraPada(sidereal);
+      final double speed = Ephemeris.dailySpeedDeg(name, utc);
+      final bool retro =
+          name != 'Sun' && name != 'Moon' && speed < 0;
+      final bool combust = Ephemeris.isCombust(
+        planet: name,
+        planetLon: sidereal,
+        sunLon: sunSidereal,
+        isRetrograde: retro,
+      );
+      final List<String> tags = <String>[
+        if (retro && name != 'Rahu' && name != 'Ketu') 'R',
+        if (combust) 'C',
+      ];
+      final String tagStr = tags.isEmpty ? '' : ' (${tags.join(', ')})';
       return PlanetDetail(
         name: name,
         rashi: rashi,
@@ -1079,12 +1025,17 @@ class KundliCalculator {
         degree: formatDegree(sidereal),
         swami: kRashiLords[sign],
         note: '$name in $rashi, Bhava $bhava, at '
-            '${formatDegree(sidereal)}.',
+            '${formatDegree(sidereal)}$tagStr.',
         longitude: sidereal,
+        nakshatra: nak,
+        pada: pada,
+        speedDegPerDay: speed,
+        isRetrograde: retro,
+        isCombust: combust,
       );
     }
 
-    final double rahuTropical = _rahuLongitude(d);
+    final double rahuTropical = nodeLongitude(d, nodeMode);
     final List<PlanetDetail> planets = <PlanetDetail>[
       planet('Sun', sun.lon),
       planet('Moon', moonTropical),
@@ -1107,6 +1058,9 @@ class KundliCalculator {
       place: place,
       placeApproximate: false,
       timeApproximate: !timeKnown,
+      moonPada: _nakshatraPada(moonSidereal),
+      utcOffsetMinutes: offset.inMinutes,
+      ianaTimezone: ianaTimezone,
     );
   }
 }
@@ -1153,12 +1107,14 @@ class SunTimes {
 /// Sunrise, sunset and solar noon for a date and a place.
 /// Public so the daily timings module reuses the same
 /// sunrise instead of recomputing it a second way.
-SunTimes sunTimesFor(DateTime day, AstroPlace place) {
+SunTimes sunTimesFor(
+  DateTime day,
+  AstroPlace place, {
+  Duration utcOffset = const Duration(hours: 5, minutes: 30),
+}) {
   final DateTime noon =
       DateTime(day.year, day.month, day.day, 12);
-  final DateTime utcNoon = noon.subtract(
-    const Duration(hours: 5, minutes: 30),
-  );
+  final DateTime utcNoon = noon.subtract(utcOffset);
   final double d = _dayNumber(utcNoon);
   final ({double lon, double xs, double ys}) sun = _sunPosition(d);
   final double eps = 23.4393 - 3.563e-7 * d;
@@ -1173,11 +1129,9 @@ SunTimes sunTimesFor(DateTime day, AstroPlace place) {
   final double clamped = cosH.clamp(-1.0, 1.0);
   final double h0 =
       math.acos(clamped) * 180.0 / math.pi / 15.0;
-  // Solar noon in local clock time: 12 minus the longitude
-  // difference from the IST meridian, minus the equation of
-  // time. IST meridian is 82.5 degrees east.
+  final double standardMeridian = utcOffset.inMinutes / 60.0 * 15.0;
   final double noonLocal =
-      12.0 - (place.longitude - 82.5) / 15.0 - _equationOfTime(day) / 60.0;
+      12.0 - (place.longitude - standardMeridian) / 15.0 - _equationOfTime(day) / 60.0;
   return SunTimes(
     sunrise: noonLocal - h0,
     sunset: noonLocal + h0,
@@ -1264,24 +1218,76 @@ class PanchangCalculator {
   /// never sees another test's cached panchang.
   static void clearCache() => _cache.clear();
 
-  static Panchang forDate(DateTime day, AstroPlace place) {
+  static Panchang forDate(
+    DateTime day,
+    AstroPlace place, {
+    Duration utcOffset = const Duration(hours: 5, minutes: 30),
+  }) {
     final String key =
         '${day.year}-${day.month}-${day.day}|${place.name}|'
-        '${place.latitude}|${place.longitude}';
+        '${place.latitude}|${place.longitude}|${utcOffset.inMinutes}';
     final Panchang? cached = _cache.get(key);
     if (cached != null) return cached;
-    final Panchang result = _forDate(day, place);
+    final Panchang result = _forDate(day, place, utcOffset: utcOffset);
     _cache.put(key, result);
     return result;
   }
 
-  static Panchang _forDate(DateTime day, AstroPlace place) {
-    final DateTime noon =
-        DateTime(day.year, day.month, day.day, 12);
-    final DateTime utcNoon = noon.subtract(
-      const Duration(hours: 5, minutes: 30),
-    );
-    final double d = _dayNumber(utcNoon);
+  static String? _nextCrossingClock({
+    required DateTime startLocal,
+    required Duration utcOffset,
+    required double Function(DateTime utc) valueFn,
+    required double spanDeg,
+    required DateTime dayMidnight,
+  }) {
+    final DateTime startUtc = startLocal.subtract(utcOffset);
+    final double v0 = valueFn(startUtc);
+    final int idx0 = (v0 ~/ spanDeg);
+    DateTime prev = startUtc;
+    for (int step = 1; step <= 48; step++) {
+      final DateTime curr = startUtc.add(Duration(minutes: step * 30));
+      final double vc = valueFn(curr);
+      if ((vc ~/ spanDeg) != idx0) {
+        DateTime lo = prev;
+        DateTime hi = curr;
+        for (int b = 0; b < 12; b++) {
+          final DateTime mid = lo.add(
+            Duration(microseconds: hi.difference(lo).inMicroseconds ~/ 2),
+          );
+          if ((valueFn(mid) ~/ spanDeg) == idx0) {
+            lo = mid;
+          } else {
+            hi = mid;
+          }
+        }
+        final DateTime localCross = hi.add(utcOffset);
+        final double hours =
+            localCross.difference(dayMidnight).inMinutes / 60.0;
+        if (hours >= 0 && hours < 24.0) {
+          return _formatClock(hours);
+        }
+        return null;
+      }
+      prev = curr;
+    }
+    return null;
+  }
+
+  static Panchang _forDate(
+    DateTime day,
+    AstroPlace place, {
+    Duration utcOffset = const Duration(hours: 5, minutes: 30),
+  }) {
+    final SunTimes times = sunTimesFor(day, place, utcOffset: utcOffset);
+    final double sunrise = times.sunrise;
+    final double sunset = times.sunset;
+    final double daySpan = (sunset - sunrise) > 0 ? (sunset - sunrise) : 12.0;
+
+    final DateTime dayMidnight = DateTime(day.year, day.month, day.day);
+    final DateTime sunriseLocal =
+        dayMidnight.add(Duration(minutes: (sunrise * 60.0).round()));
+    final DateTime sunriseUtc = sunriseLocal.subtract(utcOffset);
+    final double d = _dayNumber(sunriseUtc);
     final double ayan = ayanamsa(d);
     final ({double lon, double xs, double ys}) sun = _sunPosition(d);
     final double moonTropical = _moonLongitude(d);
@@ -1289,54 +1295,87 @@ class PanchangCalculator {
     final double moonSidereal = _norm(moonTropical - ayan);
     final double elongation = _norm(moonSidereal - sunSidereal);
 
-    final SunTimes times = sunTimesFor(day, place);
-    final double sunrise = times.sunrise;
-    final double sunset = times.sunset;
-    final double noonLocal = times.noon;
-    final double abhijitStart = noonLocal - 24.0 / 60.0;
-    final double abhijitEnd = noonLocal + 24.0 / 60.0;
+    // Abhijit Muhurat: 8th of 15 equal daytime muhurtas.
+    final double muhurtaLen = daySpan / 15.0;
+    final double abhijitStart = sunrise + 7 * muhurtaLen;
+    final double abhijitEnd = sunrise + 8 * muhurtaLen;
 
-    // Rahu kaal: weekday part of the day, 1.5 hours each,
-    // counted from sunrise.
+    // Rahu kaal: weekday part of the daytime, each 1/8th of (sunset - sunrise).
     const List<int> rahuPart = <int>[1, 6, 4, 5, 3, 2, 7];
     final int part = rahuPart[day.weekday - 1];
-    final double rahuStart = sunrise + part * 1.5;
-    final double rahuEnd = rahuStart + 1.5;
+    final double rahuSlot = daySpan / 8.0;
+    final double rahuStart = sunrise + part * rahuSlot;
+    final double rahuEnd = rahuStart + rahuSlot;
 
-    // Nakshatra end time: Moon longitude at the start and the
-    // end of the local day, linear crossing of the next
-    // nakshatra boundary.
-    String nakshatra = _nakshatraName(moonSidereal);
-    final DateTime startUtc = DateTime(
-      day.year, day.month, day.day,
-    ).subtract(const Duration(hours: 5, minutes: 30));
-    final DateTime endUtc = DateTime(
-      day.year, day.month, day.day,
-    ).add(const Duration(days: 1)).subtract(
-          const Duration(hours: 5, minutes: 30),
-        );
-    final double moonStart =
-        _norm(_moonLongitude(_dayNumber(startUtc)) - ayanamsa(_dayNumber(startUtc)));
-    final double moonEnd =
-        _norm(_moonLongitude(_dayNumber(endUtc)) - ayanamsa(_dayNumber(endUtc)));
-    final double boundary =
-        ((moonStart ~/ (40.0 / 3.0)) + 1) * (40.0 / 3.0);
-    double walked = _norm(moonEnd - moonStart);
-    if (walked == 0) walked = 360.0;
-    final double toBoundary = _norm(boundary - moonStart);
-    if (toBoundary > 0 && toBoundary < walked) {
-      final double at = toBoundary / walked * 24.0;
-      nakshatra = '$nakshatra till ${_formatClock(at)}';
+    double moonSidAt(DateTime u) {
+      final double du = _dayNumber(u);
+      return _norm(_moonLongitude(du) - ayanamsa(du));
     }
+
+    double elongAt(DateTime u) {
+      final double du = _dayNumber(u);
+      final double a = ayanamsa(du);
+      final double s = _norm(_sunPosition(du).lon - a);
+      final double m = _norm(_moonLongitude(du) - a);
+      return _norm(m - s);
+    }
+
+    double yogaSumAt(DateTime u) {
+      final double du = _dayNumber(u);
+      final double a = ayanamsa(du);
+      final double s = _norm(_sunPosition(du).lon - a);
+      final double m = _norm(_moonLongitude(du) - a);
+      return _norm(s + m);
+    }
+
+    String tithi = _tithiName(elongation);
+    final String? tithiEnd = _nextCrossingClock(
+      startLocal: sunriseLocal,
+      utcOffset: utcOffset,
+      valueFn: elongAt,
+      spanDeg: 12.0,
+      dayMidnight: dayMidnight,
+    );
+    if (tithiEnd != null) tithi = '$tithi till $tithiEnd';
+
+    String nakshatra = _nakshatraName(moonSidereal);
+    final String? nakEnd = _nextCrossingClock(
+      startLocal: sunriseLocal,
+      utcOffset: utcOffset,
+      valueFn: moonSidAt,
+      spanDeg: 40.0 / 3.0,
+      dayMidnight: dayMidnight,
+    );
+    if (nakEnd != null) nakshatra = '$nakshatra till $nakEnd';
+
+    String yoga = _yogaName(sunSidereal, moonSidereal);
+    final String? yogaEnd = _nextCrossingClock(
+      startLocal: sunriseLocal,
+      utcOffset: utcOffset,
+      valueFn: yogaSumAt,
+      spanDeg: 40.0 / 3.0,
+      dayMidnight: dayMidnight,
+    );
+    if (yogaEnd != null) yoga = '$yoga till $yogaEnd';
+
+    String karana = _karanaName(elongation);
+    final String? karanaEnd = _nextCrossingClock(
+      startLocal: sunriseLocal,
+      utcOffset: utcOffset,
+      valueFn: elongAt,
+      spanDeg: 6.0,
+      dayMidnight: dayMidnight,
+    );
+    if (karanaEnd != null) karana = '$karana till $karanaEnd';
 
     return Panchang(
       weekday: kWeekdays[day.weekday - 1],
       city: place.name,
-      tithi: _tithiName(elongation),
+      tithi: tithi,
       vaar: kVaars[day.weekday - 1],
       nakshatra: nakshatra,
-      yoga: _yogaName(sunSidereal, moonSidereal),
-      karana: _karanaName(elongation),
+      yoga: yoga,
+      karana: karana,
       sunrise: _formatClock(sunrise),
       sunset: _formatClock(sunset),
       shubhMuhurat: 'Abhijit ${_formatClock(abhijitStart)} to '
@@ -1391,12 +1430,16 @@ class DashaInfo {
 DashaInfo vimshottariDasha({
   required DateTime birthLocal,
   required DateTime asOf,
+  Duration? utcOffset,
+  String ianaTimezone = 'Asia/Kolkata',
 }) {
-  // India local time: IST, with the wartime and pre 1906
-  // rules from indiaUtcOffset on the IST meridian.
-  final DateTime utc = birthLocal.subtract(
-    indiaUtcOffset(local: birthLocal, longitude: 82.5),
-  );
+  final Duration offset = utcOffset ??
+      Ephemeris.resolveUtcOffset(
+        local: birthLocal,
+        ianaTimezone: ianaTimezone,
+        longitude: 82.5,
+      );
+  final DateTime utc = birthLocal.subtract(offset);
   final double d = _dayNumber(utc);
   final double moonSidereal =
       _norm(_moonLongitude(d) - ayanamsa(d));

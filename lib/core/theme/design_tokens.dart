@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// Design tokens for Dharm Guru Shrinkhala.
 /// Exact values from design/DESIGN-SYSTEM.md, which takes every

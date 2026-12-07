@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import 'core/navigation/app_shell.dart';
 import 'services/firebase_service.dart';

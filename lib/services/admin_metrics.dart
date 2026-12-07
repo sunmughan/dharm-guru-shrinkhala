@@ -29,6 +29,11 @@ class AdminMetrics {
     'True',
   ];
 
+  static const List<String> ephemerisModes = <String>[
+    'VSOP87 + ELP2000',
+    'Schlyter',
+  ];
+
   /// Start of the range ending today. Today means today only.
   static DateTime rangeStart(String range, DateTime now) {
     final DateTime today = DateTime(now.year, now.month, now.day);

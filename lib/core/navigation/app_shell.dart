@@ -1,4 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../build_info.dart';
@@ -6,6 +8,7 @@ import '../theme/design_tokens.dart';
 import '../../screens/auth_screen.dart';
 import '../../screens/screens.dart';
 import '../../services/auth_service.dart';
+import '../../services/calc_config_resolver.dart';
 import '../../services/firebase_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/notification_service.dart';
@@ -50,10 +53,12 @@ class _AppShellState extends State<AppShell> {
   late final FirestoreService _firestore =
       widget.firestoreService ?? FirestoreService();
   late final AuthService _auth = widget.authService ?? AuthService();
+  StreamSubscription<ActiveCalcConfig>? _calcConfigSub;
 
   @override
   void initState() {
     super.initState();
+    _calcConfigSub = CalcConfigResolver.watchActive(_firestore).listen((_) {});
     // The notification permission dialog appears here and only
     // here: on the main screen, after onboarding and sign in,
     // once per install, with the reason shown first. Never at
@@ -61,6 +66,12 @@ class _AppShellState extends State<AppShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _askNotificationPermissionOnce();
     });
+  }
+
+  @override
+  void dispose() {
+    _calcConfigSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _askNotificationPermissionOnce() async {

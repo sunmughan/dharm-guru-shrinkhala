@@ -17,7 +17,7 @@ import 'package:dharm_guru_shrinkhala/services/matching.dart';
 import 'package:dharm_guru_shrinkhala/services/remedies_engine.dart';
 import 'package:dharm_guru_shrinkhala/widgets/kundli_chart.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

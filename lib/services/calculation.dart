@@ -1,6 +1,7 @@
 import '../models/kundli.dart';
 import 'astro.dart';
 import 'divisional.dart';
+import 'ephemeris.dart';
 
 /// Calculation contract (Phase 2). Every calculation in the
 /// app goes through these three types, so a chart can be
@@ -163,10 +164,9 @@ class CalculationEngine {
         'Longitude ${input.longitude} is outside minus 180 to 180.',
       );
     }
-    if (config.ephemeris != 'schlyter') {
+    if (config.ephemeris != 'schlyter' && config.ephemeris != 'vsop87') {
       throw ArgumentError(
-        'Unknown ephemeris "${config.ephemeris}". Only '
-        'schlyter is implemented.',
+        'Unknown ephemeris "${config.ephemeris}". Use vsop87 or schlyter.',
       );
     }
     if (config.zodiacMode != 'sidereal' &&
@@ -175,10 +175,11 @@ class CalculationEngine {
         'Unknown zodiac mode "${config.zodiacMode}".',
       );
     }
-    if (config.houseSystem != 'wholeSign') {
+    if (config.houseSystem != 'wholeSign' &&
+        config.houseSystem != 'equal' &&
+        config.houseSystem != 'placidus') {
       throw ArgumentError(
-        'Unknown house system "${config.houseSystem}". Only '
-        'wholeSign is implemented.',
+        'Unknown house system "${config.houseSystem}".',
       );
     }
     if (config.calculationVersion != kCalculationVersion) {
@@ -188,21 +189,22 @@ class CalculationEngine {
         '$kCalculationVersion.',
       );
     }
-    final Duration offset;
-    if (input.utcOffsetMinutes != null) {
-      offset = Duration(minutes: input.utcOffsetMinutes!);
-    } else if (input.ianaTimezone == 'Asia/Kolkata') {
-      offset = indiaUtcOffset(
-        local: input.localTime,
-        longitude: input.longitude,
-      );
-    } else {
-      throw ArgumentError(
-        'No UTC offset for zone "${input.ianaTimezone}". Pass '
-        'utcOffsetMinutes or use Asia/Kolkata.',
-      );
-    }
-    final DateTime utcInstant = input.localTime.subtract(offset).toUtc();
+    final Duration offset = Ephemeris.resolveUtcOffset(
+      local: input.localTime,
+      ianaTimezone: input.ianaTimezone,
+      longitude: input.longitude,
+      utcOffsetMinutes: input.utcOffsetMinutes,
+    );
+    final DateTime wallAsUtc = DateTime.utc(
+      input.localTime.year,
+      input.localTime.month,
+      input.localTime.day,
+      input.localTime.hour,
+      input.localTime.minute,
+      input.localTime.second,
+      input.localTime.millisecond,
+    );
+    final DateTime utcInstant = wallAsUtc.subtract(offset);
     final double dayNumber = _dayNumberFor(utcInstant);
     final double ayan = ayanamshaFor(config.ayanamsha, dayNumber);
     final AstroPlace place = AstroPlace(
@@ -240,10 +242,27 @@ class CalculationEngine {
     positions['Rahu'] = rahu;
     positions['Ketu'] = _normDegrees(rahu + 180.0);
     final int lagnaIndex = (ascendantSidereal ~/ 30.0) % 12;
-    final Map<int, String> houses = <int, String>{
-      for (int bhava = 1; bhava <= 12; bhava++)
-        bhava: kRashis[(lagnaIndex + bhava - 1) % 12],
-    };
+    final Map<int, String> houses;
+    if (config.houseSystem == 'placidus') {
+      final List<double> cusps = Ephemeris.houses(
+        utcInstant,
+        input.latitude,
+        input.longitude,
+      ).placidusCusps;
+      houses = <int, String>{
+        for (int bhava = 1; bhava <= 12; bhava++)
+          bhava: kRashis[((config.zodiacMode == 'tropical'
+                      ? cusps[bhava - 1]
+                      : _normDegrees(cusps[bhava - 1] - ayan)) ~/
+                  30.0) %
+              12],
+      };
+    } else {
+      houses = <int, String>{
+        for (int bhava = 1; bhava <= 12; bhava++)
+          bhava: kRashis[(lagnaIndex + bhava - 1) % 12],
+      };
+    }
     final Map<String, String> nakshatras = <String, String>{};
     final Map<String, int> padas = <String, int>{};
     for (final MapEntry<String, double> entry in positions.entries) {

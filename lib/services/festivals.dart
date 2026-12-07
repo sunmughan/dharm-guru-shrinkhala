@@ -244,6 +244,7 @@ List<FestivalDay> _namedFestivals(int year, AstroPlace place) {
       final String pakshaName = tithi <= 15 ? 'Shukla' : 'Krishna';
       if (rule.paksha != pakshaName) continue;
       if (tithi != rule.tithiNumber) continue;
+      if (found.any((FestivalDay f) => f.observance == rule.name)) continue;
       found.add(
         FestivalDay(
           date: day,

@@ -87,7 +87,18 @@ void main() {
     expect(result.planetaryPositions['Sun'], closeTo(59.94, 0.5));
   });
 
-  test('unknown zone without an offset throws', () {
+  test('valid IANA zone resolves automatically, unknown zone throws', () {
+    final CalculationResult sydney = CalculationEngine.calculate(
+      input: BirthInput(
+        date: DateTime(2005, 6, 15),
+        localTime: DateTime(2005, 6, 15, 8, 30),
+        latitude: -33.8688,
+        longitude: 151.2093,
+        ianaTimezone: 'Australia/Sydney',
+        locationId: 'sydney',
+      ),
+    );
+    expect(sydney.utcInstant, DateTime.utc(2005, 6, 14, 22, 30));
     expect(
       () => CalculationEngine.calculate(
         input: BirthInput(
@@ -95,7 +106,7 @@ void main() {
           localTime: DateTime(2005, 6, 15, 8, 30),
           latitude: -33.8688,
           longitude: 151.2093,
-          ianaTimezone: 'Australia/Sydney',
+          ianaTimezone: 'Invalid/Zone',
           locationId: 'sydney',
         ),
       ),
@@ -107,14 +118,14 @@ void main() {
     expect(
       () => CalculationEngine.calculate(
         input: canonicalInput(),
-        config: const CalculationConfiguration(ephemeris: 'vsop87'),
+        config: const CalculationConfiguration(ephemeris: 'unknown_ephem'),
       ),
       throwsArgumentError,
     );
     expect(
       () => CalculationEngine.calculate(
         input: canonicalInput(),
-        config: const CalculationConfiguration(houseSystem: 'placidus'),
+        config: const CalculationConfiguration(houseSystem: 'unknown_house'),
       ),
       throwsArgumentError,
     );

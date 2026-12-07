@@ -4,7 +4,7 @@ import 'package:dharm_guru_shrinkhala/services/auth_service.dart';
 import 'package:dharm_guru_shrinkhala/services/firestore_service.dart';
 import 'package:dharm_guru_shrinkhala/services/library_content.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 void main() {
   group('vimshottariTimeline', () {
