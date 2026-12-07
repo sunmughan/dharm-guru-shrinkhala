@@ -215,7 +215,7 @@ class _DharmGuruAdminAppState extends State<DharmGuruAdminApp> {
 
   MaterialApp _app({required Widget home}) {
     return MaterialApp(
-      title: 'Dharm Guru Admin',
+      title: 'DharmGuru Admin',
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ThemeMode.system,
@@ -331,7 +331,7 @@ class _FirebaseSetupNeededScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dharm Guru Admin')),
+      appBar: AppBar(title: const Text('DharmGuru Admin')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         child: Column(
@@ -374,7 +374,7 @@ class _AdminDeniedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dharm Guru Admin')),
+      appBar: AppBar(title: const Text('DharmGuru Admin')),
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         child: Column(
@@ -422,7 +422,7 @@ class _AdminCheckErrorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dharm Guru Admin')),
+      appBar: AppBar(title: const Text('DharmGuru Admin')),
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         child: Column(
@@ -755,7 +755,7 @@ class _AdminShellState extends State<AdminShell> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        'Dharm Guru',
+                        'DharmGuru',
                         style: AppTextStyles.cardTitle.copyWith(
                           color: Colors.white,
                         ),
@@ -875,7 +875,7 @@ class _AdminShellState extends State<AdminShell> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            'Dharm Guru',
+                            'DharmGuru',
                             style: AppTextStyles.cardTitle.copyWith(
                               color: Colors.white,
                             ),

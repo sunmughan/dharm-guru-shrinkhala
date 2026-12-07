@@ -106,7 +106,7 @@ class KundliPdfBuilder {
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: <pw.Widget>[
                         pw.Text(
-                          'Dharm Guru Shrinkhala',
+                          'DharmGuru Shrinkhala',
                           style: headStyle(15, color: _gold),
                         ),
                         pw.SizedBox(height: 2),
@@ -151,7 +151,7 @@ class KundliPdfBuilder {
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: <pw.Widget>[
                   pw.Text(
-                    'Dharm Guru Shrinkhala  •  Generated ${data.generatedLabel}',
+                    'DharmGuru Shrinkhala  •  Generated ${data.generatedLabel}',
                     style: bodyStyle(8, color: _muted),
                   ),
                   pw.Text(

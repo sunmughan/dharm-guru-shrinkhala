@@ -20,7 +20,7 @@ class BrandMark extends StatelessWidget {
       'assets/brand/dharm-guru-logo.png',
       width: size,
       height: size,
-      semanticLabel: 'Dharm Guru logo',
+      semanticLabel: 'DharmGuru logo',
     );
   }
 }

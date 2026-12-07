@@ -27,7 +27,7 @@ class ReportBuilder {
       asOf: asOf,
     );
     final List<String> lines = <String>[
-      'Dharm Guru Shrinkhala: Kundli Report',
+      'DharmGuru Shrinkhala: Kundli Report',
       'Name: $name',
       'Birth: $birthLine',
       'Lagna: ${kundli.lagna} (${kundli.lagnaDegree})',
@@ -60,7 +60,7 @@ class ReportBuilder {
     required MatchingResult result,
   }) {
     final List<String> lines = <String>[
-      'Dharm Guru Shrinkhala: Kundli Matching Report',
+      'DharmGuru Shrinkhala: Kundli Matching Report',
       'First person: $firstName',
       'Second person: $secondName',
       'Guna Milan score: ${result.totalText}',
@@ -83,7 +83,7 @@ class ReportBuilder {
     required List<FestivalDay> festivals,
   }) {
     final List<String> lines = <String>[
-      'Dharm Guru Shrinkhala: Panchang Report',
+      'DharmGuru Shrinkhala: Panchang Report',
       'Date: ${formatDay(date)}',
       'City: ${panchang.city}',
       'Tithi: ${panchang.tithi}',
@@ -112,7 +112,7 @@ class ReportBuilder {
     required NumerologyResult result,
   }) {
     final List<String> lines = <String>[
-      'Dharm Guru Shrinkhala: Numerology Report',
+      'DharmGuru Shrinkhala: Numerology Report',
       'Name: $fullName',
       'Date of birth: $dateOfBirth',
       'Life Path: ${result.lifePath}',

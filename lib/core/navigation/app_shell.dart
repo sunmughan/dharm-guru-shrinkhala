@@ -354,7 +354,7 @@ class _DharmGuruAppState extends State<DharmGuruApp> {
 
   MaterialApp _app({required Widget home}) {
     return MaterialApp(
-      title: 'Dharm Guru Shrinkhala',
+      title: 'DharmGuru Shrinkhala',
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ThemeMode.system,
@@ -423,7 +423,7 @@ class _FirebaseSetupNeededScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dharm Guru Shrinkhala')),
+      appBar: AppBar(title: const Text('DharmGuru Shrinkhala')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         child: Column(

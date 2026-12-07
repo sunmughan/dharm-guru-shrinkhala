@@ -265,7 +265,7 @@ void main() {
       find.text('Developed by Codeair Software Solutions'),
       findsOneWidget,
     );
-    expect(find.text('Dharm Guru'), findsOneWidget);
+    expect(find.text('DharmGuru'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });
 
@@ -278,7 +278,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Dharm Guru'), findsOneWidget);
+    expect(find.text('DharmGuru'), findsOneWidget);
     expect(find.text('Admin'), findsOneWidget);
     expect(
       find.text('Developed by Codeair Software Solutions'),

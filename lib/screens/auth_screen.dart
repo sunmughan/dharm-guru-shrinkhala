@@ -301,7 +301,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SacredPulseGlow(child: BrandMark(size: 62)),
                   const SizedBox(height: AppSpacing.space3),
                   Text(
-                    'Dharm Guru Shrinkhala',
+                    'DharmGuru Shrinkhala',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.cardTitle.copyWith(
                       color: AppColors.cosmicGold,

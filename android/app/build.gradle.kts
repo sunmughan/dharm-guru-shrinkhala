@@ -39,7 +39,7 @@ android {
         versionName = flutter.versionName
         // Launcher name. The admin flavor overrides this below so the
         // two apps are easy to tell apart on one phone.
-        resValue("string", "app_name", "Dharm Guru Shrinkhala")
+        resValue("string", "app_name", "DharmGuru")
     }
 
     // User and admin are separate apps on one phone, so they need
@@ -53,7 +53,7 @@ android {
         create("admin") {
             dimension = "app"
             applicationIdSuffix = ".admin"
-            resValue("string", "app_name", "Dharm Guru Admin")
+            resValue("string", "app_name", "DharmGuru Admin")
         }
     }
 

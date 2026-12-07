@@ -152,7 +152,7 @@ class _SplashScreenState extends State<SplashScreen>
                       FadeTransition(
                         opacity: _entrance,
                         child: Text(
-                          'Dharm Guru',
+                          'DharmGuru',
                           style: AppTextStyles.themed(
                               context, AppTextStyles.display),
                           textAlign: TextAlign.center,
@@ -561,7 +561,7 @@ class HomeScreen extends StatelessWidget {
             ? firestore!.getUserProfile(uid)
             : null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Dharm Guru Shrinkhala')),
+      appBar: AppBar(title: const Text('DharmGuru Shrinkhala')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: <Widget>[
