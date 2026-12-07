@@ -36,11 +36,7 @@ class AppUserProfile {
   final String? language;
   final String? horoscopeAlertTime;
 
-  static const List<String> genders = <String>[
-    'Male',
-    'Female',
-    'Other',
-  ];
+  static const List<String> genders = <String>['Male', 'Female', 'Other'];
 
   static const List<String> maritalStatuses = <String>[
     'Single',
@@ -49,10 +45,7 @@ class AppUserProfile {
     'Widowed',
   ];
 
-  static const List<String> languages = <String>[
-    'English',
-    'Hindi',
-  ];
+  static const List<String> languages = <String>['English', 'Hindi'];
 
   /// A profile counts as complete when the kundli needs are met:
   /// a name, a date of birth and a birth place. Time of birth is
@@ -101,8 +94,18 @@ class AppUserProfile {
       final int? third = int.tryParse(slash[2]);
       if (first != null && second != null && third != null) {
         const List<String> months = <String>[
-          'January', 'February', 'March', 'April', 'May', 'June',
-          'July', 'August', 'September', 'October', 'November', 'December',
+          'January',
+          'February',
+          'March',
+          'April',
+          'May',
+          'June',
+          'July',
+          'August',
+          'September',
+          'October',
+          'November',
+          'December',
         ];
         if (slash[0].length == 4) {
           if (second >= 1 && second <= 12) {
@@ -151,9 +154,17 @@ class AppUserProfile {
     final List<String> bits = trimmed.split(' ');
     if (bits.length != 3) return null;
     const Map<String, String> months = <String, String>{
-      'January': '01', 'February': '02', 'March': '03', 'April': '04',
-      'May': '05', 'June': '06', 'July': '07', 'August': '08',
-      'September': '09', 'October': '10', 'November': '11',
+      'January': '01',
+      'February': '02',
+      'March': '03',
+      'April': '04',
+      'May': '05',
+      'June': '06',
+      'July': '07',
+      'August': '08',
+      'September': '09',
+      'October': '10',
+      'November': '11',
       'December': '12',
     };
     final String? month = months[bits[1]];
@@ -176,7 +187,9 @@ class AppUserProfile {
       dateOfBirth: text('dateOfBirth'),
       timeOfBirth: text('timeOfBirth'),
       birthTimeUnknown: map['birthTimeUnknown'] == true,
-      birthCity: text('birthCity'),
+      // Birth profiles store the place as placeOfBirth, so fall back
+      // to it here or a completed profile reads as incomplete.
+      birthCity: text('birthCity') ?? text('placeOfBirth'),
       birthState: text('birthState'),
       birthCountry: text('birthCountry'),
       maritalStatus: text('maritalStatus'),

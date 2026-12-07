@@ -122,10 +122,7 @@ class _SplashScreenState extends State<SplashScreen>
         child: AnimatedBuilder(
           animation: _controller,
           builder: (BuildContext context, Widget? child) {
-            return Opacity(
-              opacity: _exitFade.value,
-              child: child,
-            );
+            return Opacity(opacity: _exitFade.value, child: child);
           },
           child: Column(
             children: <Widget>[
@@ -137,8 +134,10 @@ class _SplashScreenState extends State<SplashScreen>
                       FadeTransition(
                         opacity: _entrance,
                         child: ScaleTransition(
-                          scale: Tween<double>(begin: 0.9, end: 1.0)
-                              .animate(_entrance),
+                          scale: Tween<double>(
+                            begin: 0.9,
+                            end: 1.0,
+                          ).animate(_entrance),
                           child: Stack(
                             alignment: Alignment.center,
                             children: <Widget>[
@@ -154,7 +153,9 @@ class _SplashScreenState extends State<SplashScreen>
                         child: Text(
                           'DharmGuru',
                           style: AppTextStyles.themed(
-                              context, AppTextStyles.display),
+                            context,
+                            AppTextStyles.display,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -164,10 +165,9 @@ class _SplashScreenState extends State<SplashScreen>
                         child: Text(
                           'Your kundli. Your guidance. Every single day.',
                           style: AppTextStyles.themed(
-                              context,
-                              AppTextStyles.body.copyWith(
-                                color: AppColors.ink2,
-                              )),
+                            context,
+                            AppTextStyles.body.copyWith(color: AppColors.ink2),
+                          ),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -176,10 +176,11 @@ class _SplashScreenState extends State<SplashScreen>
                         Text(
                           widget.caption!,
                           style: AppTextStyles.themed(
-                              context,
-                              AppTextStyles.caption.copyWith(
-                                color: AppColors.saffron2,
-                              )),
+                            context,
+                            AppTextStyles.caption.copyWith(
+                              color: AppColors.saffron2,
+                            ),
+                          ),
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -192,10 +193,9 @@ class _SplashScreenState extends State<SplashScreen>
               Text(
                 'Developed by Codeair Software Solutions',
                 style: AppTextStyles.themed(
-                    context,
-                    AppTextStyles.caption.copyWith(
-                      color: AppColors.ink3,
-                    )),
+                  context,
+                  AppTextStyles.caption.copyWith(color: AppColors.ink3),
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.xxl),
@@ -227,12 +227,10 @@ class _SplashDots extends StatelessWidget {
               if (i > 0) const SizedBox(width: AppSpacing.sm),
               _SplashDot(
                 active: i == 1,
-                opacity: 0.35 +
+                opacity:
+                    0.35 +
                     0.65 *
-                        (0.5 +
-                            0.5 *
-                                math.sin(
-                                    (t * 2 + i / 3) * 2 * math.pi)),
+                        (0.5 + 0.5 * math.sin((t * 2 + i / 3) * 2 * math.pi)),
               ),
             ],
           ],
@@ -250,8 +248,7 @@ class _SplashDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool dark =
-        Theme.of(context).brightness == Brightness.dark;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color dotColor = active
         ? (dark ? AppColorsDark.saffron : AppColors.saffron)
         : (dark ? AppColorsDark.line2 : AppColors.line2);
@@ -260,10 +257,7 @@ class _SplashDot extends StatelessWidget {
       child: Container(
         width: 8,
         height: 8,
-        decoration: BoxDecoration(
-          color: dotColor,
-          shape: BoxShape.circle,
-        ),
+        decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
       ),
     );
   }
@@ -287,8 +281,7 @@ class _OnboardingStepData {
   final String text;
 }
 
-const List<_OnboardingStepData> _onboardingSteps =
-    <_OnboardingStepData>[
+const List<_OnboardingStepData> _onboardingSteps = <_OnboardingStepData>[
   _OnboardingStepData(
     number: '1',
     label: 'Step one',
@@ -338,8 +331,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool dark =
-        Theme.of(context).brightness == Brightness.dark;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -358,12 +350,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: Text(
                       'Skip',
                       style: AppTextStyles.themed(
-                          context,
-                          AppTextStyles.button.copyWith(
-                            color: dark
-                                ? AppColorsDark.saffron2
-                                : AppColors.saffron2,
-                          )),
+                        context,
+                        AppTextStyles.button.copyWith(
+                          color: dark
+                              ? AppColorsDark.saffron2
+                              : AppColors.saffron2,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -380,12 +373,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: PageView.builder(
                   controller: _pageController,
                   itemCount: _onboardingSteps.length,
-                  onPageChanged: (int page) =>
-                      setState(() => _page = page),
-                  itemBuilder:
-                      (BuildContext context, int index) {
-                    final _OnboardingStepData step =
-                        _onboardingSteps[index];
+                  onPageChanged: (int page) => setState(() => _page = page),
+                  itemBuilder: (BuildContext context, int index) {
+                    final _OnboardingStepData step = _onboardingSteps[index];
                     return _OnboardingStep(
                       number: step.number,
                       label: step.label,
@@ -422,16 +412,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     backgroundColor: dark
                         ? AppColorsDark.surface
                         : AppColors.surface,
-                    foregroundColor:
-                        dark ? AppColorsDark.ink : AppColors.ink,
+                    foregroundColor: dark ? AppColorsDark.ink : AppColors.ink,
                     side: BorderSide(
-                      color: dark
-                          ? AppColorsDark.line2
-                          : AppColors.line2,
+                      color: dark ? AppColorsDark.line2 : AppColors.line2,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(
-                          AppSpacing.buttonRadius),
+                        AppSpacing.buttonRadius,
+                      ),
                     ),
                     textStyle: AppTextStyles.button.copyWith(
                       color: dark ? AppColorsDark.ink : AppColors.ink,
@@ -445,10 +433,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Text(
                   'Sign in with phone OTP or Google.',
                   style: AppTextStyles.themed(
-                      context,
-                      AppTextStyles.caption.copyWith(
-                        color: AppColors.ink3,
-                      )),
+                    context,
+                    AppTextStyles.caption.copyWith(color: AppColors.ink3),
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -475,8 +462,7 @@ class _OnboardingStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool dark =
-        Theme.of(context).brightness == Brightness.dark;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -491,26 +477,25 @@ class _OnboardingStep extends StatelessWidget {
           child: Text(
             number,
             style: AppTextStyles.themed(
-                context,
-                AppTextStyles.button.copyWith(
-                  color: dark ? AppColorsDark.bg : AppColors.textOnSaffron,
-                )),
+              context,
+              AppTextStyles.button.copyWith(
+                color: dark ? AppColorsDark.bg : AppColors.textOnSaffron,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
           label,
           style: AppTextStyles.themed(
-              context,
-              AppTextStyles.caption.copyWith(
-                color: dark ? AppColorsDark.saffron2 : AppColors.saffron2,
-              )),
+            context,
+            AppTextStyles.caption.copyWith(
+              color: dark ? AppColorsDark.saffron2 : AppColors.saffron2,
+            ),
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        Text(
-          body,
-          style: AppTextStyles.themed(context, AppTextStyles.body),
-        ),
+        Text(body, style: AppTextStyles.themed(context, AppTextStyles.body)),
       ],
     );
   }
@@ -525,8 +510,7 @@ class _OnboardingDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool dark =
-        Theme.of(context).brightness == Brightness.dark;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: active ? 24 : 8,
       height: 8,
@@ -547,7 +531,12 @@ class _OnboardingDot extends StatelessWidget {
 /// profile yet the screen asks the user to complete it instead
 /// of showing a made up name.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onOpenTab, this.firestore, this.authService});
+  const HomeScreen({
+    super.key,
+    required this.onOpenTab,
+    this.firestore,
+    this.authService,
+  });
 
   final void Function(int tabIndex) onOpenTab;
   final FirestoreService? firestore;
@@ -558,8 +547,8 @@ class HomeScreen extends StatelessWidget {
     final String? uid = authService?.currentUserId;
     final Future<Map<String, dynamic>?>? profileFuture =
         firestore != null && uid != null
-            ? firestore!.getUserProfile(uid)
-            : null;
+        ? firestore!.getUserProfile(uid)
+        : null;
     return Scaffold(
       appBar: AppBar(title: const Text('DharmGuru Shrinkhala')),
       body: ListView(
@@ -570,24 +559,25 @@ class HomeScreen extends StatelessWidget {
           else
             FutureBuilder<Map<String, dynamic>?>(
               future: profileFuture,
-              builder: (
-                BuildContext context,
-                AsyncSnapshot<Map<String, dynamic>?> snapshot,
-              ) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const SizedBox(
-                    height: 72,
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                final AppUserProfile? profile = snapshot.data == null
-                    ? null
-                    : AppUserProfile.fromMap(snapshot.data!);
-                return _HomeGreeting(
-                  profile: profile,
-                  onOpenTab: onOpenTab,
-                );
-              },
+              builder:
+                  (
+                    BuildContext context,
+                    AsyncSnapshot<Map<String, dynamic>?> snapshot,
+                  ) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const SizedBox(
+                        height: 72,
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    final AppUserProfile? profile = snapshot.data == null
+                        ? null
+                        : AppUserProfile.fromMap(snapshot.data!);
+                    return _HomeGreeting(
+                      profile: profile,
+                      onOpenTab: onOpenTab,
+                    );
+                  },
             ),
           const SizedBox(height: AppSpacing.md),
           _HomeKundliCard(
@@ -602,9 +592,9 @@ class HomeScreen extends StatelessWidget {
                 CosmicPageRoute<void>(
                   playRevealSound: true,
                   builder: (_) => HoroscopeScreen(
-                  firestore: firestore,
-                  authService: authService,
-                ),
+                    firestore: firestore,
+                    authService: authService,
+                  ),
                 ),
               );
             },
@@ -758,7 +748,6 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           _HomeCard(
             title: 'Live Consult',
-            body: 'Chat and call with an astrologer. Pricing to be decided.',
             icon: Icons.call,
             onTap: () => onOpenTab(3),
           ),
@@ -791,64 +780,64 @@ class _HomeToolTile extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.space3),
             child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.resolve(
-                    context,
-                    AppColors.softSaffron,
-                    AppColorsDark.surface2,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: AppColors.saffron, size: 22),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.themed(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.resolve(
                       context,
-                      AppTextStyles.listTitle,
-                    ).copyWith(fontSize: 15),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.themed(
-                      context,
-                      AppTextStyles.caption,
+                      AppColors.softSaffron,
+                      AppColorsDark.surface2,
                     ),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                ],
-              ),
-            ],
+                  child: Icon(icon, color: AppColors.saffron, size: 22),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.themed(
+                        context,
+                        AppTextStyles.listTitle,
+                      ).copyWith(fontSize: 15),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.themed(
+                        context,
+                        AppTextStyles.caption,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
   }
 }
 
 class _HomeCard extends StatelessWidget {
   const _HomeCard({
     required this.title,
-    required this.body,
+    this.body,
     required this.icon,
     required this.onTap,
   });
 
   final String title;
-  final String body;
+  final String? body;
   final IconData icon;
   final VoidCallback onTap;
 
@@ -876,10 +865,12 @@ class _HomeCard extends StatelessWidget {
           title,
           style: AppTextStyles.themed(context, AppTextStyles.cardTitle),
         ),
-        subtitle: Text(
-          body,
-          style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
-        ),
+        subtitle: body == null
+            ? null
+            : Text(
+                body!,
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+              ),
         trailing: const Icon(Icons.chevron_right),
         onTap: onTap,
       ),
@@ -890,8 +881,10 @@ class _HomeCard extends StatelessWidget {
 /// Today's panchang line for the home card, computed from the
 /// real date, not stored text.
 String _todayPanchangLine() {
-  final Panchang panchang =
-      PanchangCalculator.forDate(DateTime.now(), kDefaultPlace);
+  final Panchang panchang = PanchangCalculator.forDate(
+    DateTime.now(),
+    kDefaultPlace,
+  );
   return '${panchang.tithi}, ${panchang.vaar}, ${panchang.nakshatra}.';
 }
 
@@ -908,77 +901,68 @@ class _HomeKundliCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (profileFuture == null) {
-      return _HomeCard(
-        title: 'Your Kundli',
-        body: 'Add your birth details to see your real kundli.',
-        icon: Icons.grid_on,
-        onTap: onTap,
-      );
+      return _HomeCard(title: 'Your Kundli', icon: Icons.grid_on, onTap: onTap);
     }
     return FutureBuilder<Map<String, dynamic>?>(
       future: profileFuture,
-      builder: (
-        BuildContext context,
-        AsyncSnapshot<Map<String, dynamic>?> snapshot,
-      ) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return _HomeCard(
-            title: 'Your Kundli',
-            body: 'Loading your kundli...',
-            icon: Icons.grid_on,
-            onTap: onTap,
-          );
-        }
-        final AppUserProfile? profile = snapshot.data == null
-            ? null
-            : AppUserProfile.fromMap(snapshot.data!);
-        if (profile == null || !profile.isComplete) {
-          return _HomeCard(
-            title: 'Your Kundli',
-            body: 'Add your birth details to see your real kundli.',
-            icon: Icons.grid_on,
-            onTap: onTap,
-          );
-        }
-        final DateTime? birth = parseBirthDateTime(
-          AppUserProfile.displayDate(profile.dateOfBirth!),
-          profile.birthTimeUnknown || profile.timeOfBirth == null
-              ? '12:00 PM'
-              : AppUserProfile.displayTime(profile.timeOfBirth!),
-        );
-        if (birth == null) {
-          return _HomeCard(
-            title: 'Your Kundli',
-            body: 'Your birth details could not be read. '
-                'Check them in your profile.',
-            icon: Icons.grid_on,
-            onTap: onTap,
-          );
-        }
-        KundliResult kundli;
-        try {
-          kundli = KundliCalculator.calculate(
-            birthLocal: birth,
-            placeText: profile.placeLine,
-            timeKnown: !profile.birthTimeUnknown,
-          );
-        } on ArgumentError {
-          return _HomeCard(
-            title: 'Your Kundli',
-            body: 'Your birth place is not in the list. '
-                'Check it in your profile.',
-            icon: Icons.grid_on,
-            onTap: onTap,
-          );
-        }
-        return _HomeCard(
-          title: 'Your Kundli',
-          body: 'Lagna ${kundli.lagna} · Rashi ${kundli.moonRashi} · '
-              'Nakshatra ${kundli.moonNakshatra}.',
-          icon: Icons.grid_on,
-          onTap: onTap,
-        );
-      },
+      builder:
+          (
+            BuildContext context,
+            AsyncSnapshot<Map<String, dynamic>?> snapshot,
+          ) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return _HomeCard(
+                title: 'Your Kundli',
+                icon: Icons.grid_on,
+                onTap: onTap,
+              );
+            }
+            final AppUserProfile? profile = snapshot.data == null
+                ? null
+                : AppUserProfile.fromMap(snapshot.data!);
+            if (profile == null || !profile.isComplete) {
+              return _HomeCard(
+                title: 'Your Kundli',
+                icon: Icons.grid_on,
+                onTap: onTap,
+              );
+            }
+            final DateTime? birth = parseBirthDateTime(
+              AppUserProfile.displayDate(profile.dateOfBirth!),
+              profile.birthTimeUnknown || profile.timeOfBirth == null
+                  ? '12:00 PM'
+                  : AppUserProfile.displayTime(profile.timeOfBirth!),
+            );
+            if (birth == null) {
+              return _HomeCard(
+                title: 'Your Kundli',
+                icon: Icons.grid_on,
+                onTap: onTap,
+              );
+            }
+            KundliResult kundli;
+            try {
+              kundli = KundliCalculator.calculate(
+                birthLocal: birth,
+                placeText: profile.placeLine,
+                timeKnown: !profile.birthTimeUnknown,
+              );
+            } on ArgumentError {
+              return _HomeCard(
+                title: 'Your Kundli',
+                icon: Icons.grid_on,
+                onTap: onTap,
+              );
+            }
+            return _HomeCard(
+              title: 'Your Kundli',
+              body:
+                  'Lagna ${kundli.lagna} · Rashi ${kundli.moonRashi} · '
+                  'Nakshatra ${kundli.moonNakshatra}.',
+              icon: Icons.grid_on,
+              onTap: onTap,
+            );
+          },
     );
   }
 }
@@ -1001,68 +985,64 @@ class _HomeHoroscopeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return FutureBuilder<Map<String, dynamic>?>(
       future: profileFuture,
-      builder: (
-        BuildContext context,
-        AsyncSnapshot<Map<String, dynamic>?> psnap,
-      ) {
-        final String? savedRashi = DailyHoroscopeEngine.normalizeRashi(
-          psnap.data?['rashi'] as String?,
-        );
-        final String fallbackRashi =
-            savedRashi ?? DailyHoroscopeEngine.todayTransit().moonRashi;
-        final DailyHoroscopeReading generated =
-            DailyHoroscopeEngine.forRashi(rashi: fallbackRashi);
+      builder:
+          (BuildContext context, AsyncSnapshot<Map<String, dynamic>?> psnap) {
+            final String? savedRashi = DailyHoroscopeEngine.normalizeRashi(
+              psnap.data?['rashi'] as String?,
+            );
+            final String fallbackRashi =
+                savedRashi ?? DailyHoroscopeEngine.todayTransit().moonRashi;
+            final DailyHoroscopeReading generated =
+                DailyHoroscopeEngine.forRashi(rashi: fallbackRashi);
 
-        if (firestore == null) {
-          return _HomeCard(
-            title: 'Daily Horoscope • ${generated.rashi}',
-            body: generated.summary,
-            icon: Icons.wb_sunny,
-            onTap: onTap,
-          );
-        }
-        return StreamBuilder<List<Map<String, dynamic>>>(
-          stream: firestore!.watchDocs('horoscopes'),
-          builder: (
-            BuildContext context,
-            AsyncSnapshot<List<Map<String, dynamic>>> snap,
-          ) {
-            String title = 'Daily Horoscope • ${generated.rashi}';
-            String body = generated.summary;
-            if (snap.hasData) {
-              final List<Map<String, dynamic>> published = snap.data!
-                  .where((Map<String, dynamic> d) =>
-                      str(d, 'status') == 'published')
-                  .toList();
-              if (published.isNotEmpty) {
-                published.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
-                    str(b, 'date').compareTo(str(a, 'date')));
-                final Map<String, dynamic> doc = published.firstWhere(
-                  (Map<String, dynamic> d) =>
-                      savedRashi != null &&
-                      str(d, 'rashi').trim().toLowerCase() ==
-                          savedRashi.toLowerCase(),
-                  orElse: () => published.first,
-                );
-                final String docRashi = str(doc, 'rashi');
-                final String docSummary = str(doc, 'summary');
-                if (docRashi.isNotEmpty) {
-                  title = 'Daily Horoscope • $docRashi';
-                }
-                if (docSummary.isNotEmpty) {
-                  body = docSummary;
-                }
-              }
+            if (firestore == null) {
+              return _HomeCard(
+                title: 'Daily Horoscope • ${generated.rashi}',
+                icon: Icons.wb_sunny,
+                onTap: onTap,
+              );
             }
-            return _HomeCard(
-              title: title,
-              body: body,
-              icon: Icons.wb_sunny,
-              onTap: onTap,
+            return StreamBuilder<List<Map<String, dynamic>>>(
+              stream: firestore!.watchDocs('horoscopes'),
+              builder:
+                  (
+                    BuildContext context,
+                    AsyncSnapshot<List<Map<String, dynamic>>> snap,
+                  ) {
+                    String title = 'Daily Horoscope • ${generated.rashi}';
+                    if (snap.hasData) {
+                      final List<Map<String, dynamic>> published = snap.data!
+                          .where(
+                            (Map<String, dynamic> d) =>
+                                str(d, 'status') == 'published',
+                          )
+                          .toList();
+                      if (published.isNotEmpty) {
+                        published.sort(
+                          (Map<String, dynamic> a, Map<String, dynamic> b) =>
+                              str(b, 'date').compareTo(str(a, 'date')),
+                        );
+                        final Map<String, dynamic> doc = published.firstWhere(
+                          (Map<String, dynamic> d) =>
+                              savedRashi != null &&
+                              str(d, 'rashi').trim().toLowerCase() ==
+                                  savedRashi.toLowerCase(),
+                          orElse: () => published.first,
+                        );
+                        final String docRashi = str(doc, 'rashi');
+                        if (docRashi.isNotEmpty) {
+                          title = 'Daily Horoscope • $docRashi';
+                        }
+                      }
+                    }
+                    return _HomeCard(
+                      title: title,
+                      icon: Icons.wb_sunny,
+                      onTap: onTap,
+                    );
+                  },
             );
           },
-        );
-      },
     );
   }
 }
@@ -1098,17 +1078,7 @@ class _HomeGreeting extends StatelessWidget {
               ),
               title: Text(
                 'Complete your profile',
-                style: AppTextStyles.themed(
-                  context,
-                  AppTextStyles.subtitle,
-                ),
-              ),
-              subtitle: Text(
-                'Add your birth details so your kundli and horoscope use your real details.',
-                style: AppTextStyles.themed(
-                  context,
-                  AppTextStyles.bodySmall,
-                ),
+                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => onOpenTab(4),
@@ -1213,12 +1183,13 @@ class _KundliInputScreenState extends State<KundliInputScreen> {
         }
         setState(() {
           _nameController.text = profile.name;
-          _dateController.text =
-              AppUserProfile.displayDate(profile.dateOfBirth!);
+          _dateController.text = AppUserProfile.displayDate(
+            profile.dateOfBirth!,
+          );
           _timeController.text =
               profile.birthTimeUnknown || profile.timeOfBirth == null
-                  ? ''
-                  : AppUserProfile.displayTime(profile.timeOfBirth!);
+              ? ''
+              : AppUserProfile.displayTime(profile.timeOfBirth!);
           _placeController.text = profile.placeLine;
         });
       });
@@ -1282,14 +1253,10 @@ class _KundliInputScreenState extends State<KundliInputScreen> {
               final String date = _dateController.text.trim();
               final String time = _timeController.text.trim();
               final String place = _placeController.text.trim();
-              if (name.isEmpty ||
-                  date.isEmpty ||
-                  place.isEmpty) {
+              if (name.isEmpty || date.isEmpty || place.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text(
-                      'Enter name, date and place of birth.',
-                    ),
+                    content: Text('Enter name, date and place of birth.'),
                   ),
                 );
                 return;
@@ -1311,19 +1278,13 @@ class _KundliInputScreenState extends State<KundliInputScreen> {
               );
               if (birth == null) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Enter a valid date and time.',
-                    ),
-                  ),
+                  const SnackBar(content: Text('Enter a valid date and time.')),
                 );
                 return;
               }
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => KundliChartScreen(
-                    birth: entered,
-                  ),
+                  builder: (_) => KundliChartScreen(birth: entered),
                 ),
               );
             },
@@ -1348,10 +1309,7 @@ class _KundliInputScreenState extends State<KundliInputScreen> {
 /// are all computed, for any birth date, time and place. The
 /// Moon chart counts bhavas from the Moon sign.
 class KundliChartScreen extends StatefulWidget {
-  const KundliChartScreen({
-    super.key,
-    required this.birth,
-  });
+  const KundliChartScreen({super.key, required this.birth});
 
   final BirthDetails birth;
 
@@ -1371,9 +1329,7 @@ class _KundliChartScreenState extends State<KundliChartScreen> {
   ({KundliResult? result, String? error}) get _kundli {
     final DateTime? birth = parseBirthDateTime(
       widget.birth.dateOfBirth,
-      widget.birth.timeOfBirth.isEmpty
-          ? '12:00 PM'
-          : widget.birth.timeOfBirth,
+      widget.birth.timeOfBirth.isEmpty ? '12:00 PM' : widget.birth.timeOfBirth,
     );
     if (birth == null) return (result: null, error: 'date');
     final ActiveCalcConfig cfg = CalcConfigResolver.current;
@@ -1413,28 +1369,22 @@ class _KundliChartScreenState extends State<KundliChartScreen> {
                   children: <Widget>[
                     Text(
                       widget.birth.name,
-                      style: AppTextStyles.themed(
-                        context,
-                        AppTextStyles.title,
-                      ),
+                      style: AppTextStyles.themed(context, AppTextStyles.title),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       '${widget.birth.dateOfBirth}, ${widget.birth.timeOfBirth}, ${widget.birth.placeOfBirth}',
-                      style: AppTextStyles.themed(
-                        context,
-                        AppTextStyles.body,
-                      ),
+                      style: AppTextStyles.themed(context, AppTextStyles.body),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Text(
                       resolved.error == 'date'
                           ? 'These birth details could not be read. '
-                              'Enter a valid date and time.'
+                                'Enter a valid date and time.'
                           : 'Birth place could not be recognised: '
-                              '${resolved.error} Pick the place from '
-                              'the suggestions on the Birth Details '
-                              'screen, so its exact location is used.',
+                                '${resolved.error} Pick the place from '
+                                'the suggestions on the Birth Details '
+                                'screen, so its exact location is used.',
                       style: AppTextStyles.themed(
                         context,
                         AppTextStyles.bodySmall,
@@ -1458,10 +1408,7 @@ class _KundliChartScreenState extends State<KundliChartScreen> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Birth time not known, so noon is used and the lagna is approximate.',
-                style: AppTextStyles.themed(
-                  context,
-                  AppTextStyles.bodySmall,
-                ),
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
               ),
             ],
             const SizedBox(height: AppSpacing.md),
@@ -1727,10 +1674,7 @@ class _OtherSystemsSection extends StatelessWidget {
 /// lib/services/divisional.dart. The other divisional charts
 /// are not computed yet and are not offered here.
 class _ChartSwitcher extends StatelessWidget {
-  const _ChartSwitcher({
-    required this.mode,
-    required this.onChanged,
-  });
+  const _ChartSwitcher({required this.mode, required this.onChanged});
 
   final int mode;
   final void Function(int mode) onChanged;
@@ -1811,10 +1755,13 @@ class _ChartSwitcher extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: AppTextStyles.themed(context, AppTextStyles.bodySmall.copyWith(
-            fontWeight: FontWeight.w600,
-            color: selected ? AppColors.saffron : AppColors.ink2,
-          )),
+          style: AppTextStyles.themed(
+            context,
+            AppTextStyles.bodySmall.copyWith(
+              fontWeight: FontWeight.w600,
+              color: selected ? AppColors.saffron : AppColors.ink2,
+            ),
+          ),
         ),
       ),
     );
@@ -1842,9 +1789,13 @@ class _ChartLegend extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Expanded(child: _LegendChip(label: 'Lagna', value: lagna)),
+          Expanded(
+            child: _LegendChip(label: 'Lagna', value: lagna),
+          ),
           const SizedBox(width: AppSpacing.sm),
-          Expanded(child: _LegendChip(label: 'Rashi', value: rashi)),
+          Expanded(
+            child: _LegendChip(label: 'Rashi', value: rashi),
+          ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: _LegendChip(label: 'Nakshatra', value: nakshatra),
@@ -1888,8 +1839,10 @@ class _LegendChip extends StatelessWidget {
                 value,
                 maxLines: 1,
                 softWrap: false,
-                style: AppTextStyles.themed(context, AppTextStyles.listTitle)
-                    .copyWith(fontSize: 15),
+                style: AppTextStyles.themed(
+                  context,
+                  AppTextStyles.listTitle,
+                ).copyWith(fontSize: 15),
               ),
             ),
           ],
@@ -1963,7 +1916,10 @@ class _PlanetSummaryList extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     '${planet.rashi}, ${planet.bhava}',
-                    style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.bodySmall,
+                    ),
                   ),
                   if (planet.degree.isNotEmpty)
                     Text(
@@ -2095,110 +2051,118 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
 
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: stream,
-      builder: (
-        BuildContext context,
-        AsyncSnapshot<List<Map<String, dynamic>>> snap,
-      ) {
-        final List<Map<String, dynamic>> published = snap.hasData
-            ? snap.data!
-                .where((Map<String, dynamic> d) =>
-                    str(d, 'status') == 'published')
-                .toList()
-            : <Map<String, dynamic>>[];
-        published.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
-            str(b, 'date').compareTo(str(a, 'date')));
-
-        return FutureBuilder<Map<String, dynamic>?>(
-          future: _profileFuture,
-          builder: (
+      builder:
+          (
             BuildContext context,
-            AsyncSnapshot<Map<String, dynamic>?> psnap,
+            AsyncSnapshot<List<Map<String, dynamic>>> snap,
           ) {
-            final AppUserProfile? profile = psnap.data == null
-                ? null
-                : AppUserProfile.fromMap(psnap.data!);
-            final String? profileRashi = DailyHoroscopeEngine.normalizeRashi(
-              psnap.data?['rashi'] as String?,
+            final List<Map<String, dynamic>> published = snap.hasData
+                ? snap.data!
+                      .where(
+                        (Map<String, dynamic> d) =>
+                            str(d, 'status') == 'published',
+                      )
+                      .toList()
+                : <Map<String, dynamic>>[];
+            published.sort(
+              (Map<String, dynamic> a, Map<String, dynamic> b) =>
+                  str(b, 'date').compareTo(str(a, 'date')),
             );
-            final String defaultRashi = _selectedRashi ??
-                profileRashi ??
-                (published.isNotEmpty
-                    ? str(published.first, 'rashi')
-                    : DailyHoroscopeEngine.todayTransit().moonRashi);
 
-            final Map<String, dynamic>? matchedDoc = published.isEmpty
-                ? null
-                : published.cast<Map<String, dynamic>?>().firstWhere(
-                    (Map<String, dynamic>? d) =>
-                        d != null &&
-                        str(d, 'rashi').trim().toLowerCase() ==
-                            defaultRashi.trim().toLowerCase(),
-                    orElse: () => null,
-                  );
+            return FutureBuilder<Map<String, dynamic>?>(
+              future: _profileFuture,
+              builder:
+                  (
+                    BuildContext context,
+                    AsyncSnapshot<Map<String, dynamic>?> psnap,
+                  ) {
+                    final AppUserProfile? profile = psnap.data == null
+                        ? null
+                        : AppUserProfile.fromMap(psnap.data!);
+                    final String? profileRashi =
+                        DailyHoroscopeEngine.normalizeRashi(
+                          psnap.data?['rashi'] as String?,
+                        );
+                    final String defaultRashi =
+                        _selectedRashi ??
+                        profileRashi ??
+                        (published.isNotEmpty
+                            ? str(published.first, 'rashi')
+                            : DailyHoroscopeEngine.todayTransit().moonRashi);
 
-            final DailyHoroscopeReading generated =
-                DailyHoroscopeEngine.forRashi(rashi: defaultRashi);
+                    final Map<String, dynamic>? matchedDoc = published.isEmpty
+                        ? null
+                        : published.cast<Map<String, dynamic>?>().firstWhere(
+                            (Map<String, dynamic>? d) =>
+                                d != null &&
+                                str(d, 'rashi').trim().toLowerCase() ==
+                                    defaultRashi.trim().toLowerCase(),
+                            orElse: () => null,
+                          );
 
-            if (matchedDoc != null) {
-              return _HoroscopeView(
-                entry: HoroscopeEntry(
-                  rashi: str(matchedDoc, 'rashi'),
-                  date: str(matchedDoc, 'date'),
-                  summary: str(matchedDoc, 'summary'),
-                ),
-                career: str(matchedDoc, 'career'),
-                money: str(matchedDoc, 'money'),
-                health: str(matchedDoc, 'health'),
-                love: str(matchedDoc, 'love'),
-                luckyNumber: str(matchedDoc, 'luckyNumber'),
-                luckyColour: str(matchedDoc, 'luckyColour'),
-                isLive: true,
-                period: _period,
-                onPeriodChanged: (String period) {
-                  setState(() => _period = period);
-                },
-                periodText: _periodText(profile),
-                selectedRashi: defaultRashi,
-                onRashiChanged: (String r) {
-                  SoundService.instance.playTap();
-                  setState(() => _selectedRashi = r);
-                },
-                dailyAlertsOn: _dailyAlertsOn,
-                onToggleDailyAlert: (bool v) =>
-                    _toggleDailyAlert(v, defaultRashi),
-              );
-            }
+                    final DailyHoroscopeReading generated =
+                        DailyHoroscopeEngine.forRashi(rashi: defaultRashi);
 
-            return _HoroscopeView(
-              entry: HoroscopeEntry(
-                rashi: generated.rashi,
-                date: generated.date,
-                summary: generated.summary,
-              ),
-              career: generated.career,
-              money: generated.money,
-              health: generated.health,
-              love: generated.love,
-              luckyNumber: generated.luckyNumber,
-              luckyColour: generated.luckyColour,
-              isLive: true,
-              period: _period,
-              onPeriodChanged: (String period) {
-                setState(() => _period = period);
-              },
-              periodText: _periodText(profile),
-              selectedRashi: generated.rashi,
-              onRashiChanged: (String r) {
-                SoundService.instance.playTap();
-                setState(() => _selectedRashi = r);
-              },
-              dailyAlertsOn: _dailyAlertsOn,
-              onToggleDailyAlert: (bool v) =>
-                  _toggleDailyAlert(v, generated.rashi),
+                    if (matchedDoc != null) {
+                      return _HoroscopeView(
+                        entry: HoroscopeEntry(
+                          rashi: str(matchedDoc, 'rashi'),
+                          date: str(matchedDoc, 'date'),
+                          summary: str(matchedDoc, 'summary'),
+                        ),
+                        career: str(matchedDoc, 'career'),
+                        money: str(matchedDoc, 'money'),
+                        health: str(matchedDoc, 'health'),
+                        love: str(matchedDoc, 'love'),
+                        luckyNumber: str(matchedDoc, 'luckyNumber'),
+                        luckyColour: str(matchedDoc, 'luckyColour'),
+                        isLive: true,
+                        period: _period,
+                        onPeriodChanged: (String period) {
+                          setState(() => _period = period);
+                        },
+                        periodText: _periodText(profile),
+                        selectedRashi: defaultRashi,
+                        onRashiChanged: (String r) {
+                          SoundService.instance.playTap();
+                          setState(() => _selectedRashi = r);
+                        },
+                        dailyAlertsOn: _dailyAlertsOn,
+                        onToggleDailyAlert: (bool v) =>
+                            _toggleDailyAlert(v, defaultRashi),
+                      );
+                    }
+
+                    return _HoroscopeView(
+                      entry: HoroscopeEntry(
+                        rashi: generated.rashi,
+                        date: generated.date,
+                        summary: generated.summary,
+                      ),
+                      career: generated.career,
+                      money: generated.money,
+                      health: generated.health,
+                      love: generated.love,
+                      luckyNumber: generated.luckyNumber,
+                      luckyColour: generated.luckyColour,
+                      isLive: true,
+                      period: _period,
+                      onPeriodChanged: (String period) {
+                        setState(() => _period = period);
+                      },
+                      periodText: _periodText(profile),
+                      selectedRashi: generated.rashi,
+                      onRashiChanged: (String r) {
+                        SoundService.instance.playTap();
+                        setState(() => _selectedRashi = r);
+                      },
+                      dailyAlertsOn: _dailyAlertsOn,
+                      onToggleDailyAlert: (bool v) =>
+                          _toggleDailyAlert(v, generated.rashi),
+                    );
+                  },
             );
           },
-        );
-      },
     );
   }
 }
@@ -2217,8 +2181,7 @@ double numVal(Map<String, dynamic> doc, String key) {
 /// computed from the published schedule, not stored text.
 String _nextAlertDay(String hhmm) {
   final DateTime now = DateTime.now();
-  final DateTime next =
-      NotificationSchedule.nextDailyAlertAfter(now, hhmm);
+  final DateTime next = NotificationSchedule.nextDailyAlertAfter(now, hhmm);
   return next.day == now.day ? 'today' : 'tomorrow';
 }
 
@@ -2374,9 +2337,7 @@ class _HoroscopeView extends StatelessWidget {
           Card(
             child: SwitchListTile(
               title: const Text('Daily Horoscope Notification'),
-              subtitle: const Text(
-                'Auto-notify daily & open Horoscope on tap',
-              ),
+              subtitle: const Text('Auto-notify daily & open Horoscope on tap'),
               value: dailyAlertsOn,
               onChanged: onToggleDailyAlert,
             ),
@@ -2482,8 +2443,7 @@ class _PanchangScreenState extends State<PanchangScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final Panchang computed =
-        PanchangCalculator.forDate(_date, _place);
+    final Panchang computed = PanchangCalculator.forDate(_date, _place);
     final FirestoreService? firestore = widget.firestore;
     if (firestore == null) {
       return _PanchangBody(
@@ -2495,32 +2455,39 @@ class _PanchangScreenState extends State<PanchangScreen> {
     }
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: firestore.watchDocs('panchang'),
-      builder: (
-        BuildContext context,
-        AsyncSnapshot<List<Map<String, dynamic>>> snap,
-      ) {
-        Panchang shown = computed;
-        if (snap.hasData) {
-          for (final Map<String, dynamic> doc in snap.data!) {
-            if (str(doc, 'date') == _dateKey) {
-              shown = _panchangFromDoc(doc);
+      builder:
+          (
+            BuildContext context,
+            AsyncSnapshot<List<Map<String, dynamic>>> snap,
+          ) {
+            Panchang shown = computed;
+            if (snap.hasData) {
+              for (final Map<String, dynamic> doc in snap.data!) {
+                if (str(doc, 'date') == _dateKey) {
+                  shown = _panchangFromDoc(doc);
+                }
+              }
             }
-          }
-        }
-        return _PanchangBody(
-          panchang: shown,
-          date: _date,
-          onPickDate: _pickDate,
-          onPickCity: _pickCity,
-        );
-      },
+            return _PanchangBody(
+              panchang: shown,
+              date: _date,
+              onPickDate: _pickDate,
+              onPickCity: _pickCity,
+            );
+          },
     );
   }
 }
 
 Panchang _panchangFromDoc(Map<String, dynamic> doc) {
   const List<String> weekdays = <String>[
-    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
   ];
   final DateTime? date = DateTime.tryParse(str(doc, 'date'));
   final String shubh =
@@ -2546,8 +2513,18 @@ Panchang _panchangFromDoc(Map<String, dynamic> doc) {
 
 String _formatLongDate(DateTime date) {
   const List<String> months = <String>[
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
   return '${date.day} ${months[date.month - 1]} ${date.year}';
 }
@@ -2575,8 +2552,7 @@ class _PanchangBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<String> muhuratWindows =
-        panchang.shubhMuhurat.split(' and ');
+    final List<String> muhuratWindows = panchang.shubhMuhurat.split(' and ');
     final AstroPlace place = placeFor(panchang.city) ?? kDefaultPlace;
     final DailyTimings timings = dailyTimings(date, place);
     final String goodChoghadiya = timings.choghadiyaDay
@@ -2592,10 +2568,13 @@ class _PanchangBody extends StatelessWidget {
             icon: const Icon(Icons.calendar_today, size: 20),
             label: Text(
               _formatLongDate(date),
-              style: AppTextStyles.themed(context, AppTextStyles.body.copyWith(
-                color: AppColors.saffron2,
-                fontWeight: FontWeight.w600,
-              )),
+              style: AppTextStyles.themed(
+                context,
+                AppTextStyles.body.copyWith(
+                  color: AppColors.saffron2,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
           TextButton.icon(
@@ -2603,10 +2582,13 @@ class _PanchangBody extends StatelessWidget {
             icon: const Icon(Icons.keyboard_arrow_down, size: 20),
             label: Text(
               panchang.city,
-              style: AppTextStyles.themed(context, AppTextStyles.body.copyWith(
-                color: AppColors.saffron2,
-                fontWeight: FontWeight.w600,
-              )),
+              style: AppTextStyles.themed(
+                context,
+                AppTextStyles.body.copyWith(
+                  color: AppColors.saffron2,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
         ],
@@ -2616,9 +2598,10 @@ class _PanchangBody extends StatelessWidget {
         children: <Widget>[
           Text(
             panchang.dateLine,
-            style: AppTextStyles.themed(context, AppTextStyles.body.copyWith(
-              color: AppColors.ink2,
-            )),
+            style: AppTextStyles.themed(
+              context,
+              AppTextStyles.body.copyWith(color: AppColors.ink2),
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           GridView.count(
@@ -2631,10 +2614,7 @@ class _PanchangBody extends StatelessWidget {
             children: <Widget>[
               _PanchangCard(label: 'Tithi', value: panchang.tithi),
               _PanchangCard(label: 'Vaar', value: panchang.vaar),
-              _PanchangCard(
-                label: 'Nakshatra',
-                value: panchang.nakshatra,
-              ),
+              _PanchangCard(label: 'Nakshatra', value: panchang.nakshatra),
               _PanchangCard(label: 'Yoga', value: panchang.yoga),
               _PanchangCard(label: 'Karana', value: panchang.karana),
               _PanchangCard(label: 'Sunrise', value: panchang.sunrise),
@@ -2655,21 +2635,28 @@ class _PanchangBody extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     'Shubh Muhurat',
-                    style: AppTextStyles.themed(context, AppTextStyles.caption.copyWith(
-                      color: AppColors.saffron2,
-                    )),
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.caption.copyWith(color: AppColors.saffron2),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   ...muhuratWindows.map(
                     (String window) => Text(
                       window,
-                      style: AppTextStyles.themed(context, AppTextStyles.subtitle),
+                      style: AppTextStyles.themed(
+                        context,
+                        AppTextStyles.subtitle,
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Best for new beginnings.',
-                    style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.bodySmall,
+                    ),
                   ),
                 ],
               ),
@@ -2685,9 +2672,7 @@ class _PanchangBody extends StatelessWidget {
                 AppColors.surface2,
                 AppColorsDark.surface2,
               ),
-              borderRadius: BorderRadius.circular(
-                AppSpacing.smallRadius,
-              ),
+              borderRadius: BorderRadius.circular(AppSpacing.smallRadius),
               border: Border(
                 left: BorderSide(
                   color: AppColors.resolve(
@@ -2704,9 +2689,10 @@ class _PanchangBody extends StatelessWidget {
               children: <Widget>[
                 Text(
                   'Rahu Kaal',
-                  style: AppTextStyles.themed(context, AppTextStyles.caption.copyWith(
-                    color: AppColors.maroon,
-                  )),
+                  style: AppTextStyles.themed(
+                    context,
+                    AppTextStyles.caption.copyWith(color: AppColors.maroon),
+                  ),
                 ),
                 Text(
                   panchang.rahuKaal,
@@ -2744,49 +2730,78 @@ class _PanchangBody extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     'Daily timings',
-                    style: AppTextStyles.themed(context, AppTextStyles.caption.copyWith(
-                      color: AppColors.saffron2,
-                    )),
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.caption.copyWith(color: AppColors.saffron2),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Yamaganda ${timings.yamaganda.text}.',
-                    style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.bodySmall,
+                    ),
                   ),
                   Text(
                     'Gulika ${timings.gulika.text}.',
-                    style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.bodySmall,
+                    ),
                   ),
                   Text(
                     'Brahma Muhurat ${timings.brahmaMuhurat.text}.',
-                    style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.bodySmall,
+                    ),
                   ),
                   Text(
                     'Moonrise ${timings.moonrise ?? 'no moonrise today'} (approx).',
-                    style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.bodySmall,
+                    ),
                   ),
                   Text(
                     'Moonset ${timings.moonset ?? 'no moonset today'} (approx).',
-                    style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.bodySmall,
+                    ),
                   ),
                   Text(
                     'Paksha ${timings.paksha}.',
-                    style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.bodySmall,
+                    ),
                   ),
                   Text(
                     'Lunar month ${timings.lunarMonthAmanta} (Amanta), ${timings.lunarMonthPurnimanta} (Purnimanta).',
-                    style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.bodySmall,
+                    ),
                   ),
                   if (timings.adhika)
                     Text(
                       'Adhika Masa month: no sankranti falls in this lunar month.',
-                      style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                      style: AppTextStyles.themed(
+                        context,
+                        AppTextStyles.bodySmall,
+                      ),
                     ),
                   Text(
                     'Good Choghadiya: $goodChoghadiya.',
-                    style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.bodySmall,
+                    ),
                   ),
-                ],              ),
+                ],
+              ),
             ),
           ),
         ],
@@ -2810,8 +2825,14 @@ class _PanchangCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Text(label, style: AppTextStyles.themed(context, AppTextStyles.caption)),
-            Text(value, style: AppTextStyles.themed(context, AppTextStyles.listTitle)),
+            Text(
+              label,
+              style: AppTextStyles.themed(context, AppTextStyles.caption),
+            ),
+            Text(
+              value,
+              style: AppTextStyles.themed(context, AppTextStyles.listTitle),
+            ),
           ],
         ),
       ),
@@ -2827,11 +2848,7 @@ class _PanchangCard extends StatelessWidget {
 /// is complete. The full report opens directly from the
 /// calculated result.
 class MatchingScreen extends StatefulWidget {
-  const MatchingScreen({
-    super.key,
-    this.firestore,
-    this.authService,
-  });
+  const MatchingScreen({super.key, this.firestore, this.authService});
 
   final FirestoreService? firestore;
   final AuthService? authService;
@@ -2870,12 +2887,10 @@ class _MatchingScreenState extends State<MatchingScreen> {
         }
         setState(() {
           _name1.text = profile.name;
-          _date1.text =
-              AppUserProfile.displayDate(profile.dateOfBirth!);
-          _time1.text =
-              profile.birthTimeUnknown || profile.timeOfBirth == null
-                  ? ''
-                  : AppUserProfile.displayTime(profile.timeOfBirth!);
+          _date1.text = AppUserProfile.displayDate(profile.dateOfBirth!);
+          _time1.text = profile.birthTimeUnknown || profile.timeOfBirth == null
+              ? ''
+              : AppUserProfile.displayTime(profile.timeOfBirth!);
           _place1.text = profile.placeLine;
         });
       });
@@ -2924,9 +2939,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
     if (date1.isEmpty || place1.isEmpty || date2.isEmpty || place2.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Enter date and place of birth for both persons.',
-          ),
+          content: Text('Enter date and place of birth for both persons.'),
         ),
       );
       return;
@@ -2943,21 +2956,18 @@ class _MatchingScreenState extends State<MatchingScreen> {
     );
     if (first == null || second == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enter a valid date and time.'),
-        ),
+        const SnackBar(content: Text('Enter a valid date and time.')),
       );
       return;
     }
     setState(() {
-      _result = MatchingCalculator.calculate(
-        first: first,
-        second: second,
-      );
-      _name1Shown =
-          _name1.text.trim().isEmpty ? 'First person' : _name1.text.trim();
-      _name2Shown =
-          _name2.text.trim().isEmpty ? 'Second person' : _name2.text.trim();
+      _result = MatchingCalculator.calculate(first: first, second: second);
+      _name1Shown = _name1.text.trim().isEmpty
+          ? 'First person'
+          : _name1.text.trim();
+      _name2Shown = _name2.text.trim().isEmpty
+          ? 'Second person'
+          : _name2.text.trim();
     });
   }
 
@@ -2980,9 +2990,9 @@ class _MatchingScreenState extends State<MatchingScreen> {
       'createdAt': DateTime.now().toIso8601String(),
     });
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Matching result saved.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Matching result saved.')));
   }
 
   void _showFullReport() {
@@ -3106,18 +3116,13 @@ class _MatchingScreenState extends State<MatchingScreen> {
                     ),
                     Text(
                       result.totalText,
-                      style: AppTextStyles.themed(
-                        context,
-                        AppTextStyles.title,
-                      ),
+                      style: AppTextStyles.themed(context, AppTextStyles.title),
                     ),
                     Text(
                       result.verdict,
                       style: AppTextStyles.themed(
                         context,
-                        AppTextStyles.listTitle.copyWith(
-                          color: AppColors.good,
-                        ),
+                        AppTextStyles.listTitle.copyWith(color: AppColors.good),
                       ),
                     ),
                   ],
@@ -3129,10 +3134,8 @@ class _MatchingScreenState extends State<MatchingScreen> {
               child: Column(
                 children: result.rows
                     .map(
-                      (GunaScore row) => _GunaRow(
-                        label: row.label,
-                        score: gunaScoreText(row),
-                      ),
+                      (GunaScore row) =>
+                          _GunaRow(label: row.label, score: gunaScoreText(row)),
                     )
                     .toList(),
               ),
@@ -3304,10 +3307,7 @@ class _GunaRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: AppTextStyles.themed(
-                context,
-                AppTextStyles.listTitle,
-              ),
+              style: AppTextStyles.themed(context, AppTextStyles.listTitle),
             ),
           ),
           Text(
@@ -3408,10 +3408,7 @@ class _RemediesScreenState extends State<RemediesScreen> {
   Future<void> _markDone(String title) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final Set<String> done = <String>{..._doneToday, title};
-    await prefs.setStringList(
-      'remedy_done_$_doneKey',
-      done.toList(),
-    );
+    await prefs.setStringList('remedy_done_$_doneKey', done.toList());
     if (!mounted) return;
     setState(() => _doneToday = done);
   }
@@ -3432,9 +3429,9 @@ class _RemediesScreenState extends State<RemediesScreen> {
       'createdAt': DateTime.now().toIso8601String(),
     });
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Remedies saved.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Remedies saved.')));
   }
 
   void _openConsult() {
@@ -3467,17 +3464,11 @@ class _RemediesScreenState extends State<RemediesScreen> {
               child: ListTile(
                 title: Text(
                   'Complete your profile first',
-                  style: AppTextStyles.themed(
-                    context,
-                    AppTextStyles.subtitle,
-                  ),
+                  style: AppTextStyles.themed(context, AppTextStyles.subtitle),
                 ),
                 subtitle: Text(
                   'Add your birth details in Profile so remedies can be chosen from your own kundli.',
-                  style: AppTextStyles.themed(
-                    context,
-                    AppTextStyles.bodySmall,
-                  ),
+                  style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
@@ -3493,81 +3484,79 @@ class _RemediesScreenState extends State<RemediesScreen> {
               ),
             )
           else
-            ..._remedies!.map(
-              (Remedy remedy) {
-                final bool done = _doneToday.contains(remedy.title);
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            remedy.title,
-                            style: AppTextStyles.themed(
-                              context,
-                              AppTextStyles.cardTitle,
-                            ),
+            ..._remedies!.map((Remedy remedy) {
+              final bool done = _doneToday.contains(remedy.title);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.space3),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          remedy.title,
+                          style: AppTextStyles.themed(
+                            context,
+                            AppTextStyles.cardTitle,
                           ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            remedy.body,
-                            style: AppTextStyles.themed(
-                              context,
-                              AppTextStyles.body,
-                            ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          remedy.body,
+                          style: AppTextStyles.themed(
+                            context,
+                            AppTextStyles.body,
                           ),
-                          const SizedBox(height: AppSpacing.space3),
-                          if (done)
-                            Row(
-                              children: <Widget>[
-                                Icon(
-                                  Icons.check_circle,
-                                  color: AppColors.resolve(
-                                    context,
-                                    AppColors.good,
-                                    AppColorsDark.good,
-                                  ),
-                                  size: 20,
+                        ),
+                        const SizedBox(height: AppSpacing.space3),
+                        if (done)
+                          Row(
+                            children: <Widget>[
+                              Icon(
+                                Icons.check_circle,
+                                color: AppColors.resolve(
+                                  context,
+                                  AppColors.good,
+                                  AppColorsDark.good,
                                 ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Text(
-                                  'Done today',
-                                  style: AppTextStyles.themed(
-                                    context,
-                                    AppTextStyles.body.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.good,
-                                    ),
+                                size: 20,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Text(
+                                'Done today',
+                                style: AppTextStyles.themed(
+                                  context,
+                                  AppTextStyles.body.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.good,
                                   ),
                                 ),
-                              ],
-                            )
-                          else if (remedy.action == 'done')
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: () => _markDone(remedy.title),
-                                child: const Text('Mark as done'),
                               ),
-                            )
-                          else
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: _openConsult,
-                                child: const Text('Ask about this remedy'),
-                              ),
+                            ],
+                          )
+                        else if (remedy.action == 'done')
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () => _markDone(remedy.title),
+                              child: const Text('Mark as done'),
                             ),
-                        ],
-                      ),
+                          )
+                        else
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: _openConsult,
+                              child: const Text('Ask about this remedy'),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            }),
           const SizedBox(height: AppSpacing.lg),
           if (widget.firestore != null) ...<Widget>[
             Text(
@@ -3577,64 +3566,71 @@ class _RemediesScreenState extends State<RemediesScreen> {
             const SizedBox(height: AppSpacing.md),
             StreamBuilder<List<Map<String, dynamic>>>(
               stream: widget.firestore!.watchDocs('moderation'),
-              builder: (
-                BuildContext context,
-                AsyncSnapshot<List<Map<String, dynamic>>> snap,
-              ) {
-                if (snap.hasError) {
-                  return const Text('Remedies could not be loaded.');
-                }
-                if (!snap.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final List<Map<String, dynamic>> approved = snap.data!
-                    .where((Map<String, dynamic> d) =>
-                        str(d, 'type') == 'remedy' &&
-                        str(d, 'status') == 'approved')
-                    .toList();
-                if (approved.isEmpty) {
-                  return Text(
-                    'No approved remedies yet.',
-                    style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
-                  );
-                }
-                return Column(
-                  children: approved
-                      .map(
-                        (Map<String, dynamic> doc) => Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppSpacing.space3,
-                          ),
-                          child: Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(AppSpacing.md),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    str(doc, 'title'),
-                                    style: AppTextStyles.themed(
-                                      context,
-                                      AppTextStyles.cardTitle,
-                                    ),
+              builder:
+                  (
+                    BuildContext context,
+                    AsyncSnapshot<List<Map<String, dynamic>>> snap,
+                  ) {
+                    if (snap.hasError) {
+                      return const Text('Remedies could not be loaded.');
+                    }
+                    if (!snap.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final List<Map<String, dynamic>> approved = snap.data!
+                        .where(
+                          (Map<String, dynamic> d) =>
+                              str(d, 'type') == 'remedy' &&
+                              str(d, 'status') == 'approved',
+                        )
+                        .toList();
+                    if (approved.isEmpty) {
+                      return Text(
+                        'No approved remedies yet.',
+                        style: AppTextStyles.themed(
+                          context,
+                          AppTextStyles.bodySmall,
+                        ),
+                      );
+                    }
+                    return Column(
+                      children: approved
+                          .map(
+                            (Map<String, dynamic> doc) => Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.space3,
+                              ),
+                              child: Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(AppSpacing.md),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        str(doc, 'title'),
+                                        style: AppTextStyles.themed(
+                                          context,
+                                          AppTextStyles.cardTitle,
+                                        ),
+                                      ),
+                                      const SizedBox(height: AppSpacing.sm),
+                                      Text(
+                                        str(doc, 'body'),
+                                        style: AppTextStyles.themed(
+                                          context,
+                                          AppTextStyles.body,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: AppSpacing.sm),
-                                  Text(
-                                    str(doc, 'body'),
-                                    style: AppTextStyles.themed(
-                                      context,
-                                      AppTextStyles.body,
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                );
-              },
+                          )
+                          .toList(),
+                    );
+                  },
             ),
             const SizedBox(height: AppSpacing.lg),
           ],
@@ -3681,8 +3677,8 @@ class LibraryScreen extends StatelessWidget {
     final String? uid = authService?.currentUserId;
     final Future<Map<String, dynamic>?>? profileFuture =
         firestore != null && uid != null
-            ? firestore!.getUserProfile(uid)
-            : null;
+        ? firestore!.getUserProfile(uid)
+        : null;
     return Scaffold(
       appBar: AppBar(title: const Text('Library')),
       body: profileFuture == null
@@ -3693,25 +3689,23 @@ class LibraryScreen extends StatelessWidget {
             )
           : FutureBuilder<Map<String, dynamic>?>(
               future: profileFuture,
-              builder: (
-                BuildContext context,
-                AsyncSnapshot<Map<String, dynamic>?> snapshot,
-              ) {
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
-                }
-                final AppUserProfile? profile = snapshot.data == null
-                    ? null
-                    : AppUserProfile.fromMap(snapshot.data!);
-                return _LibraryBody(
-                  profile: profile,
-                  firestore: firestore,
-                  authService: authService,
-                );
-              },
+              builder:
+                  (
+                    BuildContext context,
+                    AsyncSnapshot<Map<String, dynamic>?> snapshot,
+                  ) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final AppUserProfile? profile = snapshot.data == null
+                        ? null
+                        : AppUserProfile.fromMap(snapshot.data!);
+                    return _LibraryBody(
+                      profile: profile,
+                      firestore: firestore,
+                      authService: authService,
+                    );
+                  },
             ),
     );
   }
@@ -3765,8 +3759,9 @@ class _LibraryBody extends StatelessWidget {
     PlanetReference ref,
     KundliResult? kundli,
   ) async {
-    final PlanetDetail? own =
-        kundli == null ? null : findPlanet(kundli, ref.name);
+    final PlanetDetail? own = kundli == null
+        ? null
+        : findPlanet(kundli, ref.name);
     await showDialog<void>(
       context: context,
       builder: (BuildContext context) {
@@ -3786,10 +3781,7 @@ class _LibraryBody extends StatelessWidget {
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     'In your chart: ${own.note}',
-                    style: AppTextStyles.themed(
-                      context,
-                      AppTextStyles.body,
-                    ),
+                    style: AppTextStyles.themed(context, AppTextStyles.body),
                   ),
                 ] else ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
@@ -3815,12 +3807,11 @@ class _LibraryBody extends StatelessWidget {
     );
   }
 
-  Future<void> _showFestival(
-    BuildContext context,
-    FestivalDay day,
-  ) async {
-    final Panchang panchang =
-        PanchangCalculator.forDate(day.date, kDefaultPlace);
+  Future<void> _showFestival(BuildContext context, FestivalDay day) async {
+    final Panchang panchang = PanchangCalculator.forDate(
+      day.date,
+      kDefaultPlace,
+    );
     await showDialog<void>(
       context: context,
       builder: (BuildContext context) {
@@ -3858,15 +3849,15 @@ class _LibraryBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final KundliResult? kundli = _kundli();
     final DateTime? birth = _birth();
-    final List<DashaInfo> timeline =
-        birth == null ? <DashaInfo>[] : vimshottariTimeline(birthLocal: birth);
+    final List<DashaInfo> timeline = birth == null
+        ? <DashaInfo>[]
+        : vimshottariTimeline(birthLocal: birth);
     final DateTime today = DateTime.now();
     final DateTime todayDay = DateTime(today.year, today.month, today.day);
     final DashaDetail? detail = birth == null
         ? null
         : dashaDetail(birthLocal: birth, asOf: todayDay);
-    final List<FestivalDay> festivals =
-        festivalDays(from: todayDay);
+    final List<FestivalDay> festivals = festivalDays(from: todayDay);
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.screenPadding),
       children: <Widget>[
@@ -3885,17 +3876,11 @@ class _LibraryBody extends StatelessWidget {
               ),
               title: Text(
                 'Complete your profile',
-                style: AppTextStyles.themed(
-                  context,
-                  AppTextStyles.subtitle,
-                ),
+                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
               ),
               subtitle: Text(
                 'Add your birth details to see your dasha timeline.',
-                style: AppTextStyles.themed(
-                  context,
-                  AppTextStyles.bodySmall,
-                ),
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
@@ -3912,8 +3897,8 @@ class _LibraryBody extends StatelessWidget {
           )
         else
           ...timeline.map((DashaInfo span) {
-            final bool current = !todayDay.isBefore(span.start) &&
-                !todayDay.isAfter(span.end);
+            final bool current =
+                !todayDay.isBefore(span.start) && !todayDay.isAfter(span.end);
             final PlanetReference ref = kPlanetReference.firstWhere(
               (PlanetReference r) => r.name == span.lord,
             );
@@ -3921,26 +3906,18 @@ class _LibraryBody extends StatelessWidget {
               child: ListTile(
                 leading: Icon(
                   Icons.circle,
-                  color: current
-                      ? AppColors.deepSaffron
-                      : AppColors.ink2,
+                  color: current ? AppColors.deepSaffron : AppColors.ink2,
                   size: 16,
                 ),
                 title: Text(
                   '${span.lord} Mahadasha',
-                  style: AppTextStyles.themed(
-                    context,
-                    AppTextStyles.subtitle,
-                  ),
+                  style: AppTextStyles.themed(context, AppTextStyles.subtitle),
                 ),
                 subtitle: Text(
                   current && detail != null
                       ? '${formatDay(span.start)} to ${formatDay(span.end)}\nAntar: ${detail.antardasha.lord} till ${formatDay(detail.antardasha.end)}'
                       : '${formatDay(span.start)} to ${formatDay(span.end)}',
-                  style: AppTextStyles.themed(
-                    context,
-                    AppTextStyles.bodySmall,
-                  ),
+                  style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
                 ),
                 trailing: current
                     ? const Text('Current')
@@ -3973,17 +3950,11 @@ class _LibraryBody extends StatelessWidget {
                 ),
                 title: Text(
                   day.observance,
-                  style: AppTextStyles.themed(
-                    context,
-                    AppTextStyles.subtitle,
-                  ),
+                  style: AppTextStyles.themed(context, AppTextStyles.subtitle),
                 ),
                 subtitle: Text(
                   '${formatDay(day.date)} ${day.tithi}',
-                  style: AppTextStyles.themed(
-                    context,
-                    AppTextStyles.bodySmall,
-                  ),
+                  style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _showFestival(context, day),
@@ -4006,17 +3977,11 @@ class _LibraryBody extends StatelessWidget {
               ),
               title: Text(
                 ref.name,
-                style: AppTextStyles.themed(
-                  context,
-                  AppTextStyles.subtitle,
-                ),
+                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
               ),
               subtitle: Text(
                 'Rules ${ref.rules}. Exalted in ${ref.exalted}.',
-                style: AppTextStyles.themed(
-                  context,
-                  AppTextStyles.bodySmall,
-                ),
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _showPlanet(context, ref, kundli),
@@ -4046,64 +4011,67 @@ class _LibraryBody extends StatelessWidget {
               }
               return StreamBuilder<List<Map<String, dynamic>>>(
                 stream: stream,
-                builder: (
-                  BuildContext context,
-                  AsyncSnapshot<List<Map<String, dynamic>>> snap,
-                ) {
-                  final List<Map<String, dynamic>> items =
-                      (snap.data ?? <Map<String, dynamic>>[])
-                          .where((Map<String, dynamic> d) =>
-                              str(d, 'status') == 'published')
-                          .toList();
-                  if (items.isEmpty) {
-                    return Text(
-                      'No published guides yet.',
-                      style: AppTextStyles.themed(
-                        context,
-                        AppTextStyles.bodySmall,
-                      ),
-                    );
-                  }
-                  return Column(
-                    children: items.map((Map<String, dynamic> item) {
-                      return Card(
-                        child: ListTile(
-                          leading: const Icon(
-                            Icons.menu_book_outlined,
-                            color: AppColors.deepSaffron,
+                builder:
+                    (
+                      BuildContext context,
+                      AsyncSnapshot<List<Map<String, dynamic>>> snap,
+                    ) {
+                      final List<Map<String, dynamic>> items =
+                          (snap.data ?? <Map<String, dynamic>>[])
+                              .where(
+                                (Map<String, dynamic> d) =>
+                                    str(d, 'status') == 'published',
+                              )
+                              .toList();
+                      if (items.isEmpty) {
+                        return Text(
+                          'No published guides yet.',
+                          style: AppTextStyles.themed(
+                            context,
+                            AppTextStyles.bodySmall,
                           ),
-                          title: Text(str(item, 'title')),
-                          subtitle: Text(
-                            str(item, 'category'),
-                            style: AppTextStyles.themed(
-                              context,
-                              AppTextStyles.bodySmall,
-                            ),
-                          ),
-                          onTap: () => showDialog<void>(
-                            context: context,
-                            builder: (BuildContext ctx) => AlertDialog(
-                              title: Text(str(item, 'title')),
-                              content: SingleChildScrollView(
-                                child: Text(
-                              str(item, 'content').isNotEmpty
-                                  ? str(item, 'content')
-                                  : str(item, 'body'),
-                            ),
+                        );
+                      }
+                      return Column(
+                        children: items.map((Map<String, dynamic> item) {
+                          return Card(
+                            child: ListTile(
+                              leading: const Icon(
+                                Icons.menu_book_outlined,
+                                color: AppColors.deepSaffron,
                               ),
-                              actions: <Widget>[
-                                TextButton(
-                                  onPressed: () => Navigator.of(ctx).pop(),
-                                  child: const Text('Close'),
+                              title: Text(str(item, 'title')),
+                              subtitle: Text(
+                                str(item, 'category'),
+                                style: AppTextStyles.themed(
+                                  context,
+                                  AppTextStyles.bodySmall,
                                 ),
-                              ],
+                              ),
+                              onTap: () => showDialog<void>(
+                                context: context,
+                                builder: (BuildContext ctx) => AlertDialog(
+                                  title: Text(str(item, 'title')),
+                                  content: SingleChildScrollView(
+                                    child: Text(
+                                      str(item, 'content').isNotEmpty
+                                          ? str(item, 'content')
+                                          : str(item, 'body'),
+                                    ),
+                                  ),
+                                  actions: <Widget>[
+                                    TextButton(
+                                      onPressed: () => Navigator.of(ctx).pop(),
+                                      child: const Text('Close'),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
+                          );
+                        }).toList(),
                       );
-                    }).toList(),
-                  );
-                },
+                    },
               );
             },
           ),
@@ -4137,15 +4105,14 @@ class ConsultScreen extends StatelessWidget {
   final AuthService? authService;
   final ChatService? chatService;
 
-  ChatService get _chat =>
-      chatService ?? ChatService(firestore: firestore);
+  ChatService get _chat => chatService ?? ChatService(firestore: firestore);
 
   void _openGeneralChat(BuildContext context) {
     final String? uid = authService?.currentUserId;
     if (uid == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sign in to chat.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Sign in to chat.')));
       return;
     }
     Navigator.of(context).push(
@@ -4173,9 +4140,9 @@ class ConsultScreen extends StatelessWidget {
   ) async {
     final String? uid = authService?.currentUserId;
     if (uid == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sign in to chat.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Sign in to chat.')));
       return;
     }
     final String astrologerId = str(doc, 'id');
@@ -4209,13 +4176,12 @@ class ConsultScreen extends StatelessWidget {
   ) async {
     final String? uid = authService?.currentUserId;
     if (uid == null || firestore == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sign in to book.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Sign in to book.')));
       return;
     }
-    final Map<String, String>? result =
-        await showDialog<Map<String, String>>(
+    final Map<String, String>? result = await showDialog<Map<String, String>>(
       context: context,
       builder: (BuildContext context) => BookConsultDialog(
         astrologerId: str(doc, 'id'),
@@ -4259,9 +4225,7 @@ class ConsultScreen extends StatelessWidget {
     final FirestoreService? fs = firestore;
     if (fs == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('The astrologer could not be loaded.'),
-        ),
+        const SnackBar(content: Text('The astrologer could not be loaded.')),
       );
       return;
     }
@@ -4283,21 +4247,15 @@ class ConsultScreen extends StatelessWidget {
     if (phone.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'No phone number yet for this astrologer.',
-          ),
+          content: Text('No phone number yet for this astrologer.'),
         ),
       );
       return;
     }
-    final bool opened = await launchUrl(
-      Uri(scheme: 'tel', path: phone),
-    );
+    final bool opened = await launchUrl(Uri(scheme: 'tel', path: phone));
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open the dialer.'),
-        ),
+        const SnackBar(content: Text('Could not open the dialer.')),
       );
     }
   }
@@ -4323,10 +4281,7 @@ class ConsultScreen extends StatelessWidget {
               ),
               subtitle: Text(
                 'Direct live chat with Hans Ojha — replies sync in real time.',
-                style: AppTextStyles.themed(
-                  context,
-                  AppTextStyles.bodySmall,
-                ),
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _openGeneralChat(context),
@@ -4348,48 +4303,49 @@ class ConsultScreen extends StatelessWidget {
                 // appear twice.
                 StreamBuilder<List<Map<String, dynamic>>>(
                   stream: firestore!.watchDocs('astrologers'),
-                  builder: (
-                    BuildContext context,
-                    AsyncSnapshot<List<Map<String, dynamic>>> snap,
-                  ) {
-                    if (snap.hasError || !snap.hasData) {
-                      return const SizedBox.shrink();
-                    }
-                    final bool hasHansOjha = snap.data!.any(
-                      (Map<String, dynamic> d) =>
-                          str(d, 'id') == kHansOjhaDocId &&
-                          Astrologer.isListedForConsultStatus(
-                            str(d, 'status'),
+                  builder:
+                      (
+                        BuildContext context,
+                        AsyncSnapshot<List<Map<String, dynamic>>> snap,
+                      ) {
+                        if (snap.hasError || !snap.hasData) {
+                          return const SizedBox.shrink();
+                        }
+                        final bool hasHansOjha = snap.data!.any(
+                          (Map<String, dynamic> d) =>
+                              str(d, 'id') == kHansOjhaDocId &&
+                              Astrologer.isListedForConsultStatus(
+                                str(d, 'status'),
+                              ),
+                        );
+                        if (!hasHansOjha) {
+                          return const SizedBox.shrink();
+                        }
+                        return Card(
+                          child: ListTile(
+                            leading: const Icon(
+                              Icons.person,
+                              color: AppColors.deepSaffron,
+                            ),
+                            title: Text(
+                              kHansOjhaName,
+                              style: AppTextStyles.themed(
+                                context,
+                                AppTextStyles.subtitle,
+                              ),
+                            ),
+                            subtitle: Text(
+                              'Chat and call with Hans Ojha.',
+                              style: AppTextStyles.themed(
+                                context,
+                                AppTextStyles.bodySmall,
+                              ),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => _openWorkspace(context),
                           ),
-                    );
-                    if (!hasHansOjha) {
-                      return const SizedBox.shrink();
-                    }
-                    return Card(
-                      child: ListTile(
-                        leading: const Icon(
-                          Icons.person,
-                          color: AppColors.deepSaffron,
-                        ),
-                        title: Text(
-                          kHansOjhaName,
-                          style: AppTextStyles.themed(
-                            context,
-                            AppTextStyles.subtitle,
-                          ),
-                        ),
-                        subtitle: Text(
-                          'Chat and call with Hans Ojha.',
-                          style: AppTextStyles.themed(
-                            context,
-                            AppTextStyles.bodySmall,
-                          ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _openWorkspace(context),
-                      ),
-                    );
-                  },
+                        );
+                      },
                 ),
                 _AstrologerList(
                   firestore: firestore!,
@@ -4470,69 +4426,89 @@ class _AstrologerListState extends State<_AstrologerList> {
       children: <Widget>[
         StreamBuilder<List<Map<String, dynamic>>>(
           stream: widget.firestore.watchDocs('astrologers'),
-          builder: (BuildContext context, AsyncSnapshot<List<Map<String, dynamic>>> snap) {
-            if (snap.hasError) {
-              return Text(
-                'Astrologers could not be loaded.',
-                style: AppTextStyles.themed(context, AppTextStyles.body),
-              );
-            }
-            if (!snap.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final List<Map<String, dynamic>> approved = snap.data!
-                .where((Map<String, dynamic> d) =>
-                    Astrologer.isListedForConsultStatus(str(d, 'status')))
-                // Phase 10: Hans Ojha has his own workspace card
-                // above this list, so his row is left out here.
-                .where((Map<String, dynamic> d) =>
-                    str(d, 'id') != kHansOjhaDocId)
-                .toList();
-            if (approved.isEmpty) {
-              return Text(
-                'No astrologers yet. Astrologers appear here once the admin adds and approves them.',
-                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
-              );
-            }
-            return Column(
-              children: approved.map((Map<String, dynamic> doc) {
-                final bool verified = doc['verified'] == true;
-                return Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.person, color: AppColors.deepSaffron),
-                    title: Text(
-                      str(doc, 'name'),
-                      style: AppTextStyles.themed(context, AppTextStyles.subtitle),
+          builder:
+              (
+                BuildContext context,
+                AsyncSnapshot<List<Map<String, dynamic>>> snap,
+              ) {
+                if (snap.hasError) {
+                  return Text(
+                    'Astrologers could not be loaded.',
+                    style: AppTextStyles.themed(context, AppTextStyles.body),
+                  );
+                }
+                if (!snap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final List<Map<String, dynamic>> approved = snap.data!
+                    .where(
+                      (Map<String, dynamic> d) =>
+                          Astrologer.isListedForConsultStatus(str(d, 'status')),
+                    )
+                    // Phase 10: Hans Ojha has his own workspace card
+                    // above this list, so his row is left out here.
+                    .where(
+                      (Map<String, dynamic> d) =>
+                          str(d, 'id') != kHansOjhaDocId,
+                    )
+                    .toList();
+                if (approved.isEmpty) {
+                  return Text(
+                    'No astrologers yet. Astrologers appear here once the admin adds and approves them.',
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.bodySmall,
                     ),
-                    subtitle: Text(
-                      '${str(doc, 'languages')}${verified ? '  •  Verified astrologer' : ''}${str(doc, 'speciality').isEmpty ? '' : '  •  ${str(doc, 'speciality')}'}',
-                      style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        if (doc['chatAvailable'] == true)
-                          IconButton(
-                            icon: const Icon(Icons.chat),
-                            onPressed: () => widget.onChat(doc),
-                          ),
-                        if (doc['callAvailable'] == true)
-                          IconButton(
-                            icon: const Icon(Icons.call),
-                            onPressed: () => widget.onCall(doc),
-                          ),
-                        IconButton(
-                          icon: const Icon(Icons.event),
-                          onPressed: () => widget.onBook(doc),
+                  );
+                }
+                return Column(
+                  children: approved.map((Map<String, dynamic> doc) {
+                    final bool verified = doc['verified'] == true;
+                    return Card(
+                      child: ListTile(
+                        leading: const Icon(
+                          Icons.person,
+                          color: AppColors.deepSaffron,
                         ),
-                      ],
-                    ),
-                    onTap: () => widget.onChat(doc),
-                  ),
+                        title: Text(
+                          str(doc, 'name'),
+                          style: AppTextStyles.themed(
+                            context,
+                            AppTextStyles.subtitle,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${str(doc, 'languages')}${verified ? '  •  Verified astrologer' : ''}${str(doc, 'speciality').isEmpty ? '' : '  •  ${str(doc, 'speciality')}'}',
+                          style: AppTextStyles.themed(
+                            context,
+                            AppTextStyles.bodySmall,
+                          ),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            if (doc['chatAvailable'] == true)
+                              IconButton(
+                                icon: const Icon(Icons.chat),
+                                onPressed: () => widget.onChat(doc),
+                              ),
+                            if (doc['callAvailable'] == true)
+                              IconButton(
+                                icon: const Icon(Icons.call),
+                                onPressed: () => widget.onCall(doc),
+                              ),
+                            IconButton(
+                              icon: const Icon(Icons.event),
+                              onPressed: () => widget.onBook(doc),
+                            ),
+                          ],
+                        ),
+                        onTap: () => widget.onChat(doc),
+                      ),
+                    );
+                  }).toList(),
                 );
-              }).toList(),
-            );
-          },
+              },
         ),
       ],
     );
@@ -4600,8 +4576,7 @@ class _ChatScreenState extends State<ChatScreen> {
         senderId: widget.currentUserId,
         senderRole: widget.senderRole,
         text: text,
-        participantIds:
-            widget.participantIds ?? <String>[widget.currentUserId],
+        participantIds: widget.participantIds ?? <String>[widget.currentUserId],
       );
     } catch (error) {
       if (!mounted) return;
@@ -4622,10 +4597,7 @@ class _ChatScreenState extends State<ChatScreen> {
           Expanded(
             child: StreamBuilder<List<ChatMessage>>(
               stream: _chat.watchMessages(widget.chatId),
-              builder: (
-                BuildContext context,
-                AsyncSnapshot<List<ChatMessage>> snap,
-              ) {
+              builder: (BuildContext context, AsyncSnapshot<List<ChatMessage>> snap) {
                 if (snap.hasError) {
                   return const Center(
                     child: Text('Messages could not be loaded.'),
@@ -4638,14 +4610,13 @@ class _ChatScreenState extends State<ChatScreen> {
                 if (messages.isEmpty) {
                   return Center(
                     child: Padding(
-                      padding:
-                          const EdgeInsets.all(AppSpacing.screenPadding),
+                      padding: const EdgeInsets.all(AppSpacing.screenPadding),
                       child: Text(
                         isAdmin
                             ? 'No messages yet.'
                             : widget.astrologerName != null
-                                ? '${widget.astrologerName} has not joined the chat yet. Your messages are saved here.'
-                                : 'No astrologer has joined yet. Your messages are saved here and the astrologer will reply once added.',
+                            ? '${widget.astrologerName} has not joined the chat yet. Your messages are saved here.'
+                            : 'No astrologer has joined yet. Your messages are saved here and the astrologer will reply once added.',
                         style: AppTextStyles.themed(
                           context,
                           AppTextStyles.body,
@@ -4656,22 +4627,21 @@ class _ChatScreenState extends State<ChatScreen> {
                   );
                 }
                 return ListView.builder(
-                  padding:
-                      const EdgeInsets.all(AppSpacing.screenPadding),
+                  padding: const EdgeInsets.all(AppSpacing.screenPadding),
                   itemCount: messages.length,
                   itemBuilder: (BuildContext context, int index) {
                     final ChatMessage message = messages[index];
                     final bool mine = isAdmin
                         ? (message.senderRole == 'admin' ||
-                            message.senderRole == 'astrologer' ||
-                            message.senderId == widget.currentUserId)
+                              message.senderRole == 'astrologer' ||
+                              message.senderId == widget.currentUserId)
                         : message.senderId == widget.currentUserId;
                     final String senderLabel = mine
                         ? 'You'
                         : (message.senderRole == 'admin' ||
-                                message.senderRole == 'astrologer'
-                            ? (widget.astrologerName ?? 'Hans Ojha')
-                            : 'User');
+                                  message.senderRole == 'astrologer'
+                              ? (widget.astrologerName ?? 'Hans Ojha')
+                              : 'User');
                     return Align(
                       alignment: mine
                           ? Alignment.centerRight
@@ -4680,9 +4650,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         constraints: BoxConstraints(
                           maxWidth: MediaQuery.of(context).size.width * 0.76,
                         ),
-                        margin: const EdgeInsets.only(
-                          bottom: AppSpacing.sm,
-                        ),
+                        margin: const EdgeInsets.only(bottom: AppSpacing.sm),
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.md,
                           vertical: AppSpacing.sm,
@@ -4705,15 +4673,16 @@ class _ChatScreenState extends State<ChatScreen> {
                           children: <Widget>[
                             Text(
                               senderLabel,
-                              style: AppTextStyles.themed(
-                                context,
-                                AppTextStyles.caption,
-                              ).copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: mine
-                                    ? Colors.white.withValues(alpha: 0.85)
-                                    : AppColors.saffron2,
-                              ),
+                              style:
+                                  AppTextStyles.themed(
+                                    context,
+                                    AppTextStyles.caption,
+                                  ).copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: mine
+                                        ? Colors.white.withValues(alpha: 0.85)
+                                        : AppColors.saffron2,
+                                  ),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -4721,9 +4690,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               style: AppTextStyles.themed(
                                 context,
                                 AppTextStyles.body,
-                              ).copyWith(
-                                color: mine ? Colors.white : null,
-                              ),
+                              ).copyWith(color: mine ? Colors.white : null),
                             ),
                           ],
                         ),
@@ -4749,10 +4716,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                IconButton(
-                  icon: const Icon(Icons.send),
-                  onPressed: _send,
-                ),
+                IconButton(icon: const Icon(Icons.send), onPressed: _send),
               ],
             ),
           ),
@@ -4816,8 +4780,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   String _initials(String name) {
-    final List<String> parts =
-        name.trim().split(RegExp(r'\s+')).where((String p) => p.isNotEmpty).toList();
+    final List<String> parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((String p) => p.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '?';
     if (parts.length == 1) return parts.first[0].toUpperCase();
     return (parts.first[0] + parts.last[0]).toUpperCase();
@@ -4857,10 +4824,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: <Widget>[
           FutureBuilder<Map<String, dynamic>?>(
             future: _profileFuture,
-            builder: (
-              BuildContext context,
-              AsyncSnapshot<Map<String, dynamic>?> snapshot,
-            ) {
+            builder: (BuildContext context, AsyncSnapshot<Map<String, dynamic>?> snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const SizedBox(
                   height: 120,
@@ -4870,14 +4834,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               final AppUserProfile? profile = snapshot.data == null
                   ? null
                   : AppUserProfile.fromMap(snapshot.data!);
-              final String name =
-                  profile != null && profile.name.isNotEmpty
-                      ? profile.name
-                      : 'Your profile';
-              final String alertTime =
-                  profile?.horoscopeAlertTime != null
-                      ? AppUserProfile.displayTime(profile!.horoscopeAlertTime!)
-                      : '06:00 AM';
+              final String name = profile != null && profile.name.isNotEmpty
+                  ? profile.name
+                  : 'Your profile';
+              final String alertTime = profile?.horoscopeAlertTime != null
+                  ? AppUserProfile.displayTime(profile!.horoscopeAlertTime!)
+                  : '06:00 AM';
               return Column(
                 children: <Widget>[
                   CircleAvatar(
@@ -4894,10 +4856,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     name,
-                    style: AppTextStyles.themed(
-                      context,
-                      AppTextStyles.title,
-                    ),
+                    style: AppTextStyles.themed(context, AppTextStyles.title),
                     textAlign: TextAlign.center,
                   ),
                   if (email != null)
@@ -4952,17 +4911,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             if (profile.dateOfBirth != null)
                               _detailRow(
                                 'Date of birth',
-                                AppUserProfile.displayDate(profile.dateOfBirth!),
+                                AppUserProfile.displayDate(
+                                  profile.dateOfBirth!,
+                                ),
                               ),
                             _detailRow(
                               'Time of birth',
                               profile.birthTimeUnknown
                                   ? 'Not known'
                                   : profile.timeOfBirth == null
-                                      ? 'Not set'
-                                      : AppUserProfile.displayTime(
-                                          profile.timeOfBirth!,
-                                        ),
+                                  ? 'Not set'
+                                  : AppUserProfile.displayTime(
+                                      profile.timeOfBirth!,
+                                    ),
                             ),
                             if (profile.placeLine.isNotEmpty)
                               _detailRow('Place of birth', profile.placeLine),
@@ -5016,8 +4977,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       // user wants alerts, with the reason on this
                       // screen, not at app open.
                       onTap: () async {
-                        await FirebaseService
-                            .requestNotificationPermission();
+                        await FirebaseService.requestNotificationPermission();
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -5036,13 +4996,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           Card(
             child: ListTile(
-              title: Text('Birth Profiles', style: AppTextStyles.themed(context, AppTextStyles.subtitle)),
-              subtitle: Text('Birth details for family members.', style: AppTextStyles.themed(context, AppTextStyles.bodySmall)),
+              title: Text(
+                'Birth Profiles',
+                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
+              ),
+              subtitle: Text(
+                'Birth details for family members.',
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => BirthProfilesScreen(firestore: _firestore, authService: _auth),
+                    builder: (_) => BirthProfilesScreen(
+                      firestore: _firestore,
+                      authService: _auth,
+                    ),
                   ),
                 );
               },
@@ -5050,13 +5019,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           Card(
             child: ListTile(
-              title: Text('My Bookings', style: AppTextStyles.themed(context, AppTextStyles.subtitle)),
-              subtitle: Text('Consult bookings and reviews.', style: AppTextStyles.themed(context, AppTextStyles.bodySmall)),
+              title: Text(
+                'My Bookings',
+                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
+              ),
+              subtitle: Text(
+                'Consult bookings and reviews.',
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => MyBookingsScreen(firestore: _firestore, authService: _auth),
+                    builder: (_) => MyBookingsScreen(
+                      firestore: _firestore,
+                      authService: _auth,
+                    ),
                   ),
                 );
               },
@@ -5064,13 +5042,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           Card(
             child: ListTile(
-              title: Text('Reports', style: AppTextStyles.themed(context, AppTextStyles.subtitle)),
-              subtitle: Text('Saved kundli and panchang reports.', style: AppTextStyles.themed(context, AppTextStyles.bodySmall)),
+              title: Text(
+                'Reports',
+                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
+              ),
+              subtitle: Text(
+                'Saved kundli and panchang reports.',
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => ReportsScreen(firestore: _firestore, authService: _auth),
+                    builder: (_) => ReportsScreen(
+                      firestore: _firestore,
+                      authService: _auth,
+                    ),
                   ),
                 );
               },
@@ -5078,13 +5065,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           Card(
             child: ListTile(
-              title: Text('Settings', style: AppTextStyles.themed(context, AppTextStyles.subtitle)),
-              subtitle: Text('Language, notifications, account and data.', style: AppTextStyles.themed(context, AppTextStyles.bodySmall)),
+              title: Text(
+                'Settings',
+                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
+              ),
+              subtitle: Text(
+                'Language, notifications, account and data.',
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => SettingsScreen(firestore: _firestore, authService: _auth),
+                    builder: (_) => SettingsScreen(
+                      firestore: _firestore,
+                      authService: _auth,
+                    ),
                   ),
                 );
               },
@@ -5149,17 +5145,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final Widget? target = open == 'Daily Horoscope'
         ? HoroscopeScreen(firestore: widget.firestore)
         : open == 'Panchang'
-            ? PanchangScreen(firestore: widget.firestore)
-            : open == 'Consult'
-                ? ConsultScreen(
-                    firestore: widget.firestore,
-                    authService: widget.authService,
-                  )
-                : null;
+        ? PanchangScreen(firestore: widget.firestore)
+        : open == 'Consult'
+        ? ConsultScreen(
+            firestore: widget.firestore,
+            authService: widget.authService,
+          )
+        : null;
     if (target != null) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => target),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => target));
     } else if (open == 'Home') {
       Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
     }
@@ -5183,84 +5179,108 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ),
       body: StreamBuilder<List<Map<String, dynamic>>>(
         stream: widget.firestore.watchDocs('notifications'),
-        builder: (BuildContext context, AsyncSnapshot<List<Map<String, dynamic>>> snap) {
-          if (snap.hasError) {
-            return const Center(child: Text('Notifications could not be loaded.'));
-          }
-          if (!snap.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final List<Map<String, dynamic>> visible = snap.data!
-              .where((Map<String, dynamic> d) =>
-                  str(d, 'status') == 'sent' || str(d, 'status') == 'scheduled')
-              .toList();
-          _allIds = visible.map((Map<String, dynamic> d) => str(d, 'id')).toList();
-          final List<Map<String, dynamic>> shown = _unreadOnly
-              ? visible.where((Map<String, dynamic> d) => !_read.contains(str(d, 'id'))).toList()
-              : visible;
-          final int unread = NotificationPrefs.unreadIds(
-            visible.map((Map<String, dynamic> d) => str(d, 'id')).toList(),
-            _read,
-          ).length;
-          if (visible.isEmpty) {
-            return const Center(child: Text('No notifications yet.'));
-          }
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.screenPadding),
-            children: <Widget>[
-              Row(
+        builder:
+            (
+              BuildContext context,
+              AsyncSnapshot<List<Map<String, dynamic>>> snap,
+            ) {
+              if (snap.hasError) {
+                return const Center(
+                  child: Text('Notifications could not be loaded.'),
+                );
+              }
+              if (!snap.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final List<Map<String, dynamic>> visible = snap.data!
+                  .where(
+                    (Map<String, dynamic> d) =>
+                        str(d, 'status') == 'sent' ||
+                        str(d, 'status') == 'scheduled',
+                  )
+                  .toList();
+              _allIds = visible
+                  .map((Map<String, dynamic> d) => str(d, 'id'))
+                  .toList();
+              final List<Map<String, dynamic>> shown = _unreadOnly
+                  ? visible
+                        .where(
+                          (Map<String, dynamic> d) =>
+                              !_read.contains(str(d, 'id')),
+                        )
+                        .toList()
+                  : visible;
+              final int unread = NotificationPrefs.unreadIds(
+                visible.map((Map<String, dynamic> d) => str(d, 'id')).toList(),
+                _read,
+              ).length;
+              if (visible.isEmpty) {
+                return const Center(child: Text('No notifications yet.'));
+              }
+              return ListView(
+                padding: const EdgeInsets.all(AppSpacing.screenPadding),
                 children: <Widget>[
-                  ChoiceChip(
-                    label: const Text('All'),
-                    selected: !_unreadOnly,
-                    onSelected: (_) => setState(() => _unreadOnly = false),
+                  Row(
+                    children: <Widget>[
+                      ChoiceChip(
+                        label: const Text('All'),
+                        selected: !_unreadOnly,
+                        onSelected: (_) => setState(() => _unreadOnly = false),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      ChoiceChip(
+                        label: Text('Unread ($unread)'),
+                        selected: _unreadOnly,
+                        onSelected: (_) => setState(() => _unreadOnly = true),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  ChoiceChip(
-                    label: Text('Unread ($unread)'),
-                    selected: _unreadOnly,
-                    onSelected: (_) => setState(() => _unreadOnly = true),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (shown.isEmpty)
-                Text(
-                  'No unread notifications.',
-                  style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
-                )
-              else
-                ...shown.map(
-                  (Map<String, dynamic> doc) {
-                    final bool read = _read.contains(str(doc, 'id'));
-                    return Card(
-                      child: ListTile(
-                        leading: Icon(
-                          read ? Icons.notifications_none : Icons.notifications,
-                          color: AppColors.deepSaffron,
-                        ),
-                        title: Text(
-                          str(doc, 'title'),
-                          style: AppTextStyles.themed(
-                            context,
-                            AppTextStyles.subtitle.copyWith(
-                              fontWeight: read ? FontWeight.w400 : FontWeight.w700,
+                  const SizedBox(height: AppSpacing.md),
+                  if (shown.isEmpty)
+                    Text(
+                      'No unread notifications.',
+                      style: AppTextStyles.themed(
+                        context,
+                        AppTextStyles.bodySmall,
+                      ),
+                    )
+                  else
+                    ...shown.map((Map<String, dynamic> doc) {
+                      final bool read = _read.contains(str(doc, 'id'));
+                      return Card(
+                        child: ListTile(
+                          leading: Icon(
+                            read
+                                ? Icons.notifications_none
+                                : Icons.notifications,
+                            color: AppColors.deepSaffron,
+                          ),
+                          title: Text(
+                            str(doc, 'title'),
+                            style: AppTextStyles.themed(
+                              context,
+                              AppTextStyles.subtitle.copyWith(
+                                fontWeight: read
+                                    ? FontWeight.w400
+                                    : FontWeight.w700,
+                              ),
                             ),
                           ),
+                          subtitle: Text(
+                            '${str(doc, 'message')}\n${str(doc, 'audience')}  •  ${str(doc, 'type')}',
+                            style: AppTextStyles.themed(
+                              context,
+                              AppTextStyles.bodySmall,
+                            ),
+                          ),
+                          isThreeLine: true,
+                          onTap: () => _openDoc(context, doc),
                         ),
-                        subtitle: Text(
-                          '${str(doc, 'message')}\n${str(doc, 'audience')}  •  ${str(doc, 'type')}',
-                          style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
-                        ),
-                        isThreeLine: true,
-                        onTap: () => _openDoc(context, doc),
-                      ),
-                    );
-                  },
-                ),
-            ],
-          );
-        },
+                      );
+                    }),
+                ],
+              );
+            },
       ),
     );
   }
