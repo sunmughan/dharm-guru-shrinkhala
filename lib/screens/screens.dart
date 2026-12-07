@@ -1078,7 +1078,7 @@ class _HomeGreeting extends StatelessWidget {
               ),
               title: Text(
                 'Complete your profile',
-                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
+                style: AppTextStyles.themed(context, AppTextStyles.cardTitle),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => onOpenTab(4),
@@ -3876,7 +3876,7 @@ class _LibraryBody extends StatelessWidget {
               ),
               title: Text(
                 'Complete your profile',
-                style: AppTextStyles.themed(context, AppTextStyles.subtitle),
+                style: AppTextStyles.themed(context, AppTextStyles.cardTitle),
               ),
               subtitle: Text(
                 'Add your birth details to see your dasha timeline.',
@@ -4885,7 +4885,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           'Complete your profile',
                           style: AppTextStyles.themed(
                             context,
-                            AppTextStyles.subtitle,
+                            AppTextStyles.cardTitle,
                           ),
                         ),
                         subtitle: Text(

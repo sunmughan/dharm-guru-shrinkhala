@@ -992,6 +992,18 @@ class _BirthProfileFormState extends State<_BirthProfileForm> {
   }
 }
 
+/// Settings section header. Deliberately smaller than the shared
+/// _sectionTitle (28px), which is oversized for a settings list.
+Widget _settingsSectionTitle(BuildContext context, String text) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: Text(
+      text,
+      style: AppTextStyles.themed(context, AppTextStyles.listTitle),
+    ),
+  );
+}
+
 /// Settings screen: language, notification preferences,
 /// email verification, change email and password, data
 /// export, account deletion, and the session record.
@@ -1153,7 +1165,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           : ListView(
               padding: const EdgeInsets.all(AppSpacing.screenPadding),
               children: <Widget>[
-                _sectionTitle(context, 'Language'),
+                _settingsSectionTitle(context, 'Language'),
                 Card(
                   child: ListTile(
                     title: Text(
@@ -1175,7 +1187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                _sectionTitle(context, 'Notifications'),
+                _settingsSectionTitle(context, 'Notifications'),
                 SwitchListTile(
                   title: const Text('Daily horoscope alerts'),
                   value: _daily,
@@ -1192,7 +1204,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onChanged: (bool v) => _toggle(NotificationPrefs.consultKey, v),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                _sectionTitle(context, 'Touch & Haptics'),
+                _settingsSectionTitle(context, 'Touch & Haptics'),
                 ValueListenableBuilder<bool>(
                   valueListenable: SoundService.instance.sfxNotifier,
                   builder: (BuildContext context, bool hapticOn, _) {
@@ -1208,7 +1220,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   },
                 ),
                 const SizedBox(height: AppSpacing.md),
-                _sectionTitle(context, 'Account'),
+                _settingsSectionTitle(context, 'Account'),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.md),
