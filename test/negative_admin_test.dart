@@ -35,8 +35,7 @@ void main() {
       expect(await service.isAdmin('seed-uid'), isFalse);
     });
 
-    test('NEG-04 a slot with role owner passes the doc based check',
-        () async {
+    test('NEG-04 a slot with role owner passes the doc based check', () async {
       final FakeFirebaseFirestore fake = FakeFirebaseFirestore();
       final FirestoreService service = FirestoreService(firestore: fake);
       await fake.collection('admins').doc('slot1').set(<String, Object?>{
@@ -48,17 +47,19 @@ void main() {
       expect(await service.isAdmin('someone-else'), isFalse);
     });
 
-    test('NEG-05 a slot document for another uid does not grant access',
-        () async {
-      final FakeFirebaseFirestore fake = FakeFirebaseFirestore();
-      final FirestoreService service = FirestoreService(firestore: fake);
-      await fake.collection('admins').doc('slot2').set(<String, Object?>{
-        'uid': 'owner2',
-        'role': 'owner',
-        'email': 'owner2@example.com',
-      });
-      expect(await service.isAdmin('owner2'), isTrue);
-      expect(await service.isAdmin('owner1'), isFalse);
-    });
+    test(
+      'NEG-05 a slot document for another uid does not grant access',
+      () async {
+        final FakeFirebaseFirestore fake = FakeFirebaseFirestore();
+        final FirestoreService service = FirestoreService(firestore: fake);
+        await fake.collection('admins').doc('slot2').set(<String, Object?>{
+          'uid': 'owner2',
+          'role': 'owner',
+          'email': 'owner2@example.com',
+        });
+        expect(await service.isAdmin('owner2'), isTrue);
+        expect(await service.isAdmin('owner1'), isFalse);
+      },
+    );
   });
 }

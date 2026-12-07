@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// SHA-256 hash lives in admin_config/setup.
 void main() {
   group('Admin setup slots', () {
-    Future<FirestoreService> _serviceWithConfig() async {
+    Future<FirestoreService> serviceWithConfig() async {
       final FakeFirebaseFirestore fake = FakeFirebaseFirestore();
       await fake.collection('admin_config').doc('setup').set(
         <String, Object?>{
@@ -37,7 +37,7 @@ void main() {
 
     test('setup reads the config hash, the allowlist and free slots',
         () async {
-      final FirestoreService service = await _serviceWithConfig();
+      final FirestoreService service = await serviceWithConfig();
       final AdminSetup setup = await service.getAdminSetup();
       expect(setup.codeHash, adminInviteCodeHash('test-code-123'));
       expect(
@@ -60,7 +60,7 @@ void main() {
 
     test('first claim takes slot1, second takes slot2, third fails',
         () async {
-      final FirestoreService service = await _serviceWithConfig();
+      final FirestoreService service = await serviceWithConfig();
       expect(
         await service.claimAdminSlot(
           uid: 'uid-one',
@@ -103,7 +103,7 @@ void main() {
     });
 
     test('setup reports a taken slot as not free', () async {
-      final FirestoreService service = await _serviceWithConfig();
+      final FirestoreService service = await serviceWithConfig();
       await service.claimAdminSlot(
         uid: 'uid-one',
         email: 'sunmughan@gmail.com',
@@ -114,7 +114,7 @@ void main() {
     });
 
     test('revoking a slot frees it for the next claim', () async {
-      final FirestoreService service = await _serviceWithConfig();
+      final FirestoreService service = await serviceWithConfig();
       await service.claimAdminSlot(
         uid: 'uid-one',
         email: 'sunmughan@gmail.com',
@@ -132,7 +132,7 @@ void main() {
     });
 
     test('changing the invite code stores only the new hash', () async {
-      final FirestoreService service = await _serviceWithConfig();
+      final FirestoreService service = await serviceWithConfig();
       await service.updateInviteCodeHash(
         adminInviteCodeHash('new-code-456'),
       );

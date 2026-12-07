@@ -30,8 +30,6 @@ class _FakeAuthService extends AuthService {
     this.hasGoogleValue = false,
     this.hasPasswordValue = true,
     this.throwLinkNeeded = false,
-    this.signUpThrowsAlreadyInUse = false,
-    this.isAnonymousValue = false,
   });
 
   final bool signedInValue;
@@ -39,8 +37,6 @@ class _FakeAuthService extends AuthService {
   final bool hasGoogleValue;
   final bool hasPasswordValue;
   final bool throwLinkNeeded;
-  final bool signUpThrowsAlreadyInUse;
-  final bool isAnonymousValue;
   String? lastResetEmail;
   String? lastSignedInEmail;
   String? lastSignedUpEmail;
@@ -59,7 +55,7 @@ class _FakeAuthService extends AuthService {
       signedInValue ? (userEmail ?? 'owner@example.com') : null;
 
   @override
-  bool get currentUserIsAnonymous => isAnonymousValue;
+  bool get currentUserIsAnonymous => false;
 
   @override
   bool get currentUserHasGoogleProvider => hasGoogleValue;
@@ -85,9 +81,6 @@ class _FakeAuthService extends AuthService {
     required String email,
     required String password,
   }) async {
-    if (signUpThrowsAlreadyInUse) {
-      throw FirebaseAuthException(code: 'email-already-in-use');
-    }
     lastSignedUpEmail = email;
   }
 
