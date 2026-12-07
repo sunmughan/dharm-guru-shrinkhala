@@ -4411,11 +4411,10 @@ class ConsultScreen extends StatelessWidget {
   }
 }
 
-/// Astrologer directory with search and a verified only
-/// filter. Only approved astrologers from Firestore are
-/// shown. No astrologer is invented: an empty list says so.
-/// Reviews for an astrologer are shown from the reviews
-/// collection when any exist.
+/// Astrologer directory. Only approved astrologers from
+/// Firestore are shown. No astrologer is invented: an empty
+/// list says so. Reviews for an astrologer are shown from
+/// the reviews collection when any exist.
 class _AstrologerList extends StatefulWidget {
   const _AstrologerList({
     required this.firestore,
@@ -4434,45 +4433,10 @@ class _AstrologerList extends StatefulWidget {
 }
 
 class _AstrologerListState extends State<_AstrologerList> {
-  final TextEditingController _search = TextEditingController();
-  bool _verifiedOnly = false;
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
       children: <Widget>[
-        TextField(
-          controller: _search,
-          decoration: const InputDecoration(
-            labelText: 'Search astrologers',
-            hintText: 'Name or language',
-            prefixIcon: Icon(Icons.search),
-          ),
-          onChanged: (_) => setState(() {}),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: <Widget>[
-            ChoiceChip(
-              label: const Text('All'),
-              selected: !_verifiedOnly,
-              onSelected: (_) => setState(() => _verifiedOnly = false),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            ChoiceChip(
-              label: const Text('Verified only'),
-              selected: _verifiedOnly,
-              onSelected: (_) => setState(() => _verifiedOnly = true),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
         StreamBuilder<List<Map<String, dynamic>>>(
           stream: widget.firestore.watchDocs('astrologers'),
           builder: (BuildContext context, AsyncSnapshot<List<Map<String, dynamic>>> snap) {
@@ -4485,7 +4449,6 @@ class _AstrologerListState extends State<_AstrologerList> {
             if (!snap.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
-            final String query = _search.text.trim().toLowerCase();
             final List<Map<String, dynamic>> approved = snap.data!
                 .where((Map<String, dynamic> d) =>
                     Astrologer.isListedForConsultStatus(str(d, 'status')))
@@ -4493,14 +4456,6 @@ class _AstrologerListState extends State<_AstrologerList> {
                 // above this list, so his row is left out here.
                 .where((Map<String, dynamic> d) =>
                     str(d, 'id') != kHansOjhaDocId)
-                .where((Map<String, dynamic> d) =>
-                    !_verifiedOnly || d['verified'] == true)
-                .where((Map<String, dynamic> d) {
-                  if (query.isEmpty) return true;
-                  final String hay =
-                      '${str(d, 'name')} ${str(d, 'languages')}'.toLowerCase();
-                  return hay.contains(query);
-                })
                 .toList();
             if (approved.isEmpty) {
               return Text(
