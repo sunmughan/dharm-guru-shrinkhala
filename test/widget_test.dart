@@ -260,7 +260,7 @@ void main() {
       MaterialApp(home: SplashScreen(onDone: () {})),
     );
     await tester.pump();
-    expect(find.text(kBuildStamp), findsOneWidget);
+    expect(find.text(kBuildStamp), findsNothing);
     expect(
       find.text('Developed by Codeair Software Solutions'),
       findsOneWidget,
@@ -299,7 +299,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Firebase is not configured yet.'), findsOneWidget);
-    expect(find.text(kBuildStamp), findsOneWidget);
+    expect(find.text(kBuildStamp), findsNothing);
   });
 
   testWidgets('Setup screen shows the init error when given',
@@ -327,7 +327,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Firebase is not configured yet.'), findsOneWidget);
-    expect(find.text(kBuildStamp), findsOneWidget);
+    expect(find.text(kBuildStamp), findsNothing);
   });
 
   testWidgets('Admin setup screen shows the init error when given',
@@ -549,9 +549,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Mesha'), findsOneWidget);
+    expect(find.text('1 · Lg'), findsOneWidget);
     expect(find.text('Lagna Mesha'), findsOneWidget);
-    expect(find.text('Lagna'), findsOneWidget);
     expect(find.text('As'), findsOneWidget);
     expect(find.text('Su'), findsOneWidget);
     expect(find.text('Mo'), findsOneWidget);
@@ -643,6 +642,11 @@ void main() {
     await tester.tap(find.text('Show Kundli'));
     await tester.pumpAndSettle();
     expect(find.text('Lagna ${expected.lagna}'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text(expected.moonRashi),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text(expected.moonRashi), findsWidgets);
     expect(
       find.text(
@@ -681,6 +685,11 @@ void main() {
     // details, so the real lagna for those details shows
     // and the screen never marks it as sample.
     expect(find.text('Lagna ${expected.lagna}'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text(expected.moonRashi),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text(expected.moonRashi), findsWidgets);
     expect(find.text('Lagna'), findsOneWidget);
     expect(

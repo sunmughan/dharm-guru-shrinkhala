@@ -6,7 +6,6 @@ import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../core/build_info.dart';
 import '../core/theme/design_tokens.dart';
 import '../models/astrologer.dart';
 import '../models/kundli.dart';
@@ -195,14 +194,6 @@ class _SplashScreenState extends State<SplashScreen>
                     AppTextStyles.caption.copyWith(
                       color: AppColors.ink3,
                     )),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.space3),
-              Text(
-                kBuildStamp,
-                style: AppTextStyles.themed(context, AppTextStyles.body.copyWith(
-                  color: AppColors.ink2,
-                )),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.xxl),
@@ -1823,16 +1814,19 @@ class _ChartLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Expanded(child: _LegendChip(label: 'Lagna', value: lagna)),
-        const SizedBox(width: AppSpacing.space3),
-        Expanded(child: _LegendChip(label: 'Rashi', value: rashi)),
-        const SizedBox(width: AppSpacing.space3),
-        Expanded(
-          child: _LegendChip(label: 'Nakshatra', value: nakshatra),
-        ),
-      ],
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(child: _LegendChip(label: 'Lagna', value: lagna)),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(child: _LegendChip(label: 'Rashi', value: rashi)),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: _LegendChip(label: 'Nakshatra', value: nakshatra),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1846,13 +1840,34 @@ class _LegendChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space3),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.space3,
+          vertical: 10,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Text(label, style: AppTextStyles.themed(context, AppTextStyles.caption)),
-            Text(value, style: AppTextStyles.themed(context, AppTextStyles.listTitle)),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.themed(context, AppTextStyles.caption),
+            ),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                maxLines: 1,
+                softWrap: false,
+                style: AppTextStyles.themed(context, AppTextStyles.listTitle)
+                    .copyWith(fontSize: 15),
+              ),
+            ),
           ],
         ),
       ),
@@ -1873,38 +1888,68 @@ class _PlanetSummaryList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: planets.map((PlanetDetail planet) {
-        final String abbr =
-            kPlanetAbbreviations[planet.name] ?? '';
+        final List<String> tags = <String>[
+          if (planet.isRetrograde &&
+              planet.name != 'Rahu' &&
+              planet.name != 'Ketu')
+            'R',
+          if (planet.isCombust) 'C',
+        ];
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: Row(
             children: <Widget>[
-              Container(
-                width: 32,
-                height: 32,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.surface2,
-                  borderRadius: BorderRadius.circular(
-                    AppSpacing.pillRadius,
-                  ),
-                  border: Border.all(color: AppColors.line2, width: 1),
-                ),
-                child: Text(
-                  abbr,
-                  style: AppTextStyles.themed(context, AppTextStyles.chartPlanet),
-                ),
-              ),
+              PlanetBadge(planetName: planet.name, size: 34),
               const SizedBox(width: AppSpacing.space3),
               Expanded(
-                child: Text(
-                  planet.name,
-                  style: AppTextStyles.themed(context, AppTextStyles.listTitle),
+                child: Row(
+                  children: <Widget>[
+                    Text(
+                      planet.name,
+                      style: AppTextStyles.themed(
+                        context,
+                        AppTextStyles.listTitle,
+                      ),
+                    ),
+                    if (tags.isNotEmpty) ...<Widget>[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.softSaffron,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          tags.join(' '),
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.saffron2,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              Text(
-                '${planet.rashi}, ${planet.bhava}',
-                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Text(
+                    '${planet.rashi}, ${planet.bhava}',
+                    style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+                  ),
+                  if (planet.degree.isNotEmpty)
+                    Text(
+                      planet.degree,
+                      style: AppTextStyles.themed(
+                        context,
+                        AppTextStyles.caption,
+                      ),
+                    ),
+                ],
               ),
             ],
           ),

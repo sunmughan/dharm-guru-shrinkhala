@@ -5,17 +5,13 @@ import 'package:flutter/material.dart';
 import '../core/theme/design_tokens.dart';
 import '../models/kundli.dart';
 
-/// North Indian square kundli chart.
+/// Authentic North Indian square Kundli chart.
 ///
-/// Rashi order runs anticlockwise from lagna, per
-/// design/screens/05-kundli-chart.md. Lagna sits in the top
-/// centre cell. Bhava 2 is top left of lagna, bhava 3 is the
-/// top left corner, and the order continues down the left
-/// side, along the bottom, and up the right side back to
-/// bhava 12 at the top right.
-///
-/// The chart renders any kundli it is given: lagna and
-/// planets come from the real calculation.
+/// Geometry:
+/// - Outer square with 2 main diagonals (corner-to-corner) and an inner
+///   diamond connecting the 4 side midpoints.
+/// - Clipped cleanly inside rounded borders so no diagonal line ever protrudes.
+/// - 12 Bhavas run anticlockwise from Bhava 1 (top-center diamond).
 class KundliChart extends StatelessWidget {
   const KundliChart({
     super.key,
@@ -26,21 +22,8 @@ class KundliChart extends StatelessWidget {
 
   final BirthDetails birth;
   final List<PlanetDetail> planets;
-
-  /// Lagna rashi name, the rashi in bhava 1.
   final String lagna;
 
-  /// Bhava number for each cell, row by row, left to right.
-  /// Top row: 3, 2, 1, 12. Middle rows: 4 and 11, then 5 and 10.
-  /// Bottom row: 6, 7, 8, 9. This is the anticlockwise order.
-  static const List<List<int>> _bhavaGrid = <List<int>>[
-    <int>[3, 2, 1, 12],
-    <int>[4, 11],
-    <int>[5, 10],
-    <int>[6, 7, 8, 9],
-  ];
-
-  /// Rashi order, anticlockwise from Mesha.
   static const List<String> _rashiOrder = <String>[
     'Mesha',
     'Vrishabha',
@@ -56,11 +39,26 @@ class KundliChart extends StatelessWidget {
     'Meena',
   ];
 
-  /// Rashi in a bhava, counted anticlockwise from lagna.
-  String _rashiForBhava(int bhava) {
+  /// Normalized (x, y) centroids for Bhavas 1..12 in a North Indian diamond.
+  static const Map<int, Offset> _bhavaCenters = <int, Offset>{
+    1: Offset(0.50, 0.25),
+    2: Offset(0.25, 0.12),
+    3: Offset(0.12, 0.25),
+    4: Offset(0.25, 0.50),
+    5: Offset(0.12, 0.75),
+    6: Offset(0.25, 0.88),
+    7: Offset(0.50, 0.75),
+    8: Offset(0.75, 0.88),
+    9: Offset(0.88, 0.75),
+    10: Offset(0.75, 0.50),
+    11: Offset(0.88, 0.25),
+    12: Offset(0.75, 0.12),
+  };
+
+  int _rashiNumForBhava(int bhava) {
     final int lagnaIndex = _rashiOrder.indexOf(lagna);
     final int start = lagnaIndex < 0 ? 11 : lagnaIndex;
-    return _rashiOrder[(start + bhava - 1) % 12];
+    return ((start + bhava - 1) % 12) + 1;
   }
 
   List<String> _planetsInBhava(int bhava) {
@@ -72,7 +70,9 @@ class KundliChart extends StatelessWidget {
       if (planet.bhava == 'Bhava $bhava') {
         final String? abbr = kPlanetAbbreviations[planet.name];
         if (abbr != null) {
-          found.add(abbr);
+          found.add(planet.isRetrograde && planet.name != 'Rahu' && planet.name != 'Ketu'
+              ? '$abbr*'
+              : abbr);
         }
       }
     }
@@ -81,300 +81,252 @@ class KundliChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 1,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.resolve(
-            context,
-            AppColors.cardWhite,
-            AppColorsDark.surface,
-          ),
-          border: Border.all(
-            color: AppColors.resolve(
-              context,
-              AppColors.deepInk,
-              AppColorsDark.ink,
-            ),
-            width: 1,
-          ),
-          borderRadius:
-              BorderRadius.circular(AppSpacing.chartRadius),
-        ),
-        child: Stack(
+    final Color lineColor = AppColors.resolve(
+      context,
+      AppColors.cosmicIndigo,
+      AppColorsDark.ink,
+    );
+    final Color bgColor = AppColors.resolve(
+      context,
+      AppColors.cardWhite,
+      AppColorsDark.surface,
+    );
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints outer) {
+        final double maxW =
+            outer.hasBoundedWidth ? outer.maxWidth : 360.0;
+        final double chartSide = outer.hasBoundedHeight
+            ? math.min(maxW, math.max(160.0, outer.maxHeight - 68.0))
+            : math.min(maxW, 480.0);
+        final double boxW = chartSide * 0.24;
+        final double boxH = chartSide * 0.19;
+        final double rashiFont = (chartSide * 0.030).clamp(9.0, 13.0);
+        final double planetFont = (chartSide * 0.032).clamp(9.5, 14.0);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Positioned.fill(child: _ChartLines()),
-            Column(
-              children: <Widget>[
-                Expanded(
-                  child: _chartRow(_bhavaGrid[0]),
-                ),
-                Expanded(
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: _cellForBhava(_bhavaGrid[1][0]),
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      birth.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.themed(
+                        context,
+                        AppTextStyles.listTitle,
                       ),
-                      Expanded(
-                        flex: 2,
-                        child: _CenterCell(birth: birth, lagna: lagna),
-                      ),
-                      Expanded(
-                        child: _cellForBhava(_bhavaGrid[1][1]),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: _cellForBhava(_bhavaGrid[2][0]),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.resolve(
+                        context,
+                        AppColors.softSaffron,
+                        AppColorsDark.surface2,
                       ),
-                      Expanded(
-                        flex: 2,
-                        child: _NameCell(birth: birth),
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.pillRadius,
                       ),
-                      Expanded(
-                        child: _cellForBhava(_bhavaGrid[2][1]),
+                      border: Border.all(color: AppColors.line2),
+                    ),
+                    child: Text(
+                      'Lagna $lagna',
+                      style: AppTextStyles.themed(
+                        context,
+                        AppTextStyles.caption.copyWith(
+                          color: AppColors.saffron2,
+                        ),
                       ),
-                    ],
+                    ),
                   ),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: chartSide,
+              height: chartSide,
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(AppSpacing.chartRadius),
+                  border: Border.all(color: lineColor, width: 1.5),
                 ),
-                Expanded(
-                  child: _chartRow(_bhavaGrid[3]),
+                child: Stack(
+                  children: <Widget>[
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _NorthIndianDiamondPainter(
+                          lineColor: lineColor,
+                          lagnaTint: AppColors.saffron.withValues(alpha: 0.07),
+                        ),
+                      ),
+                    ),
+                    for (int bhava = 1; bhava <= 12; bhava++)
+                      Positioned(
+                        left: _bhavaCenters[bhava]!.dx * chartSide - boxW / 2,
+                        top: _bhavaCenters[bhava]!.dy * chartSide - boxH / 2,
+                        width: boxW,
+                        height: boxH,
+                        child: _BhavaCell(
+                          rashiNumber: _rashiNumForBhava(bhava),
+                          planets: _planetsInBhava(bhava),
+                          isLagna: bhava == 1,
+                          rashiFont: rashiFont,
+                          planetFont: planetFont,
+                        ),
+                      ),
+                  ],
                 ),
-              ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Text(
+                '${birth.dateOfBirth} • ${birth.placeOfBirth}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.themed(context, AppTextStyles.caption),
+              ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _chartRow(List<int> bhavas) {
-    return Row(
-      children: bhavas.map((int bhava) {
-        return Expanded(child: _cellForBhava(bhava));
-      }).toList(),
-    );
-  }
-
-  Widget _cellForBhava(int bhava) {
-    return _RashiCell(
-      label: _rashiForBhava(bhava),
-      planets: _planetsInBhava(bhava),
-      isLagna: bhava == 1,
+        );
+      },
     );
   }
 }
 
-class _RashiCell extends StatelessWidget {
-  const _RashiCell({
-    required this.label,
+class _BhavaCell extends StatelessWidget {
+  const _BhavaCell({
+    required this.rashiNumber,
     required this.planets,
     required this.isLagna,
+    required this.rashiFont,
+    required this.planetFont,
   });
 
-  final String label;
+  final int rashiNumber;
   final List<String> planets;
   final bool isLagna;
+  final double rashiFont;
+  final double planetFont;
 
   @override
   Widget build(BuildContext context) {
     final List<String> shown =
-        planets.length > 3 ? planets.sublist(0, 3) : planets;
+        planets.length > 4 ? planets.sublist(0, 4) : planets;
     final int overflow = planets.length - shown.length;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.xs),
-          child: Text(
-            label,
-            style: AppTextStyles.themed(context, AppTextStyles.chartRashi),
-            textAlign: TextAlign.center,
-          ),
-        ),
-        if (isLagna)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Transform.rotate(
-                  angle: math.pi / 4,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    color: AppColors.saffron,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Text(
-                  'Lagna',
-                  style: AppTextStyles.themed(context, AppTextStyles.caption.copyWith(
-                    color: AppColors.saffron2,
-                  )),
-                ),
-              ],
+        Text(
+          isLagna ? '$rashiNumber · Lg' : '$rashiNumber',
+          maxLines: 1,
+          style: AppTextStyles.themed(
+            context,
+            AppTextStyles.caption.copyWith(
+              fontSize: rashiFont,
+              color: isLagna ? AppColors.saffron2 : AppColors.ink3,
+              fontWeight: FontWeight.w700,
             ),
           ),
-        Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: AppSpacing.xs,
-                children: shown.map((String abbr) {
-                  return Text(abbr, style: AppTextStyles.themed(context, AppTextStyles.chartPlanet));
-                }).toList(),
-              ),
-              if (overflow > 0)
-                Text(
-                  '+$overflow',
-                  style: AppTextStyles.themed(context, AppTextStyles.caption),
-                ),
-            ],
-          ),
         ),
+        if (shown.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 2),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 3,
+            runSpacing: 1,
+            children: shown.map((String abbr) {
+              return Text(
+                abbr,
+                style: AppTextStyles.themed(
+                  context,
+                  AppTextStyles.chartPlanet.copyWith(
+                    fontSize: planetFont,
+                    color: abbr == 'As'
+                        ? AppColors.saffron2
+                        : AppColors.deepInk,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+        if (overflow > 0)
+          Text(
+            '+$overflow',
+            style: AppTextStyles.themed(
+              context,
+              AppTextStyles.caption.copyWith(fontSize: rashiFont - 1),
+            ),
+          ),
       ],
     );
   }
 }
 
-class _CenterCell extends StatelessWidget {
-  const _CenterCell({required this.birth, required this.lagna});
+class _NorthIndianDiamondPainter extends CustomPainter {
+  _NorthIndianDiamondPainter({
+    required this.lineColor,
+    required this.lagnaTint,
+  });
 
-  final BirthDetails birth;
-  final String lagna;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      alignment: Alignment.center,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Text(
-            'Lagna $lagna',
-            style: AppTextStyles.themed(context, AppTextStyles.chartPlanet.copyWith(
-              color: AppColors.deepSaffron,
-            )),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: Text(
-              birth.dateOfBirth,
-              style: AppTextStyles.themed(context, AppTextStyles.chartDegree),
-            ),
-          ),
-          Text(birth.placeOfBirth, style: AppTextStyles.themed(context, AppTextStyles.chartDegree)),
-        ],
-      ),
-    );
-  }
-}
-
-class _NameCell extends StatelessWidget {
-  const _NameCell({required this.birth});
-
-  final BirthDetails birth;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      alignment: Alignment.center,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Text(
-            birth.name,
-            style: AppTextStyles.themed(context, AppTextStyles.chartPlanet),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Diamond lines of the North Indian chart.
-class _ChartLines extends StatelessWidget {
-  const _ChartLines();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _DiamondPainter(
-        AppColors.resolve(
-          context,
-          AppColors.deepInk,
-          AppColorsDark.ink,
-        ),
-      ),
-    );
-  }
-}
-
-class _DiamondPainter extends CustomPainter {
-  _DiamondPainter(this.color);
-
-  final Color color;
+  final Color lineColor;
+  final Color lagnaTint;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Paint paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
     final double w = size.width;
     final double h = size.height;
-    final double quarterW = w / 4;
-    final double quarterH = h / 4;
-    canvas.drawLine(
-      const Offset(0, 0),
-      Offset(quarterW * 2, quarterH * 2),
-      paint,
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, w, h));
+
+    // Subtle highlight for House 1 (Lagna top-center diamond).
+    final Path lagnaDiamond = Path()
+      ..moveTo(w * 0.5, 0)
+      ..lineTo(w * 0.75, h * 0.25)
+      ..lineTo(w * 0.5, h * 0.5)
+      ..lineTo(w * 0.25, h * 0.25)
+      ..close();
+    canvas.drawPath(
+      lagnaDiamond,
+      Paint()
+        ..color = lagnaTint
+        ..style = PaintingStyle.fill,
     );
-    canvas.drawLine(
-      Offset(w, 0),
-      Offset(quarterW * 2, quarterH * 2),
-      paint,
-    );
-    canvas.drawLine(
-      Offset(0, h),
-      Offset(quarterW * 2, quarterH * 2),
-      paint,
-    );
-    canvas.drawLine(
-      Offset(w, h),
-      Offset(quarterW * 2, quarterH * 2),
-      paint,
-    );
-    canvas.drawLine(
-      Offset(quarterW, 0),
-      Offset(quarterW * 3, 0),
-      paint,
-    );
-    canvas.drawLine(
-      Offset(quarterW, h),
-      Offset(quarterW * 3, h),
-      paint,
-    );
-    canvas.drawLine(
-      Offset(0, quarterH),
-      Offset(0, quarterH * 3),
-      paint,
-    );
-    canvas.drawLine(
-      Offset(w, quarterH),
-      Offset(w, quarterH * 3),
-      paint,
-    );
+
+    final Paint paint = Paint()
+      ..color = lineColor.withValues(alpha: 0.85)
+      ..strokeWidth = 1.25
+      ..strokeCap = StrokeCap.butt
+      ..style = PaintingStyle.stroke;
+
+    // Two main diagonals (strictly corner-to-corner inside clipped rect).
+    canvas.drawLine(Offset.zero, Offset(w, h), paint);
+    canvas.drawLine(Offset(w, 0), Offset(0, h), paint);
+
+    // Authentic North Indian inner diamond connecting the 4 side midpoints.
+    final Path innerDiamond = Path()
+      ..moveTo(w * 0.5, 0)
+      ..lineTo(w, h * 0.5)
+      ..lineTo(w * 0.5, h)
+      ..lineTo(0, h * 0.5)
+      ..close();
+    canvas.drawPath(innerDiamond, paint);
+
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _NorthIndianDiamondPainter oldDelegate) =>
+      oldDelegate.lineColor != lineColor || oldDelegate.lagnaTint != lagnaTint;
 }

@@ -8,8 +8,6 @@ import 'kundli_report.dart';
 
 /// Fonts embedded in every report. Roboto Regular and Bold live
 /// in assets/fonts, Apache 2.0, see assets/fonts/NOTE.md.
-/// Embedded fonts mean the report reads the same on any reader,
-/// on web and on native, with no download at open time.
 class KundliPdfFonts {
   const KundliPdfFonts({
     required this.regular,
@@ -19,7 +17,6 @@ class KundliPdfFonts {
   final pw.Font regular;
   final pw.Font bold;
 
-  /// Loads the bundled fonts through the Flutter asset bundle.
   static Future<KundliPdfFonts> load() async {
     final ByteData regularData =
         await rootBundle.load('assets/fonts/Roboto-Regular.ttf');
@@ -31,8 +28,6 @@ class KundliPdfFonts {
     );
   }
 
-  /// Builds the fonts from raw bytes. Tests load the same files
-  /// from disk, so the test build uses the real embedded fonts.
   factory KundliPdfFonts.fromBytes(
     Uint8List regularBytes,
     Uint8List boldBytes,
@@ -43,40 +38,30 @@ class KundliPdfFonts {
     );
   }
 
-  /// One shared font for both weights. Tests use this for the
-  /// content check: one font means one subset and one
-  /// ToUnicode map, so byte level text checks stay exact.
-  /// Two fonts would share glyph ids with different mappings.
   factory KundliPdfFonts.single(Uint8List bytes) {
     final pw.Font font = pw.Font.ttf(ByteData.sublistView(bytes));
     return KundliPdfFonts(regular: font, bold: font);
   }
 }
 
-/// Kundli PDF report, built only from KundliReportData.
-/// MultiPage flows the content across pages by itself, so long
-/// planet lists paginate instead of overflowing. Every page
-/// carries the report version and generation date in the footer.
+/// Kundli PDF report, built from KundliReportData with a branded header
+/// (Dharm Guru Shrinkhala on the left, Astrologer Hans Ojha on the right),
+/// an authentic North Indian diamond chart, and styled planetary tables.
 class KundliPdfBuilder {
   KundliPdfBuilder._();
 
-  static const PdfColor _saffron = PdfColor(1.0, 0.51, 0.02);
+  static const PdfColor _indigo = PdfColor(0.102, 0.078, 0.200); // #1A1433
+  static const PdfColor _saffron = PdfColor(0.851, 0.424, 0.000); // #D96C00
+  static const PdfColor _gold = PdfColor(0.788, 0.604, 0.180); // #C99A2E
+  static const PdfColor _cream = PdfColor(1.000, 0.973, 0.914); // #FFF8E9
+  static const PdfColor _border = PdfColor(0.863, 0.769, 0.604); // #DCC49A
+  static const PdfColor _muted = PdfColor(0.357, 0.290, 0.227); // #5B4A3A
 
-  /// Bhava number for each chart cell, row by row, left to right.
-  /// Same grid as the on screen KundliChart widget: top row
-  /// 3, 2, 1, 12, middle rows 4 and 11 then 5 and 10, bottom row
-  /// 6, 7, 8, 9. The middle rows share one centre cell.
-  static const List<List<int>> _bhavaGrid = <List<int>>[
-    <int>[3, 2, 1, 12],
-    <int>[4, 11],
-    <int>[5, 10],
-    <int>[6, 7, 8, 9],
-  ];
+  static const String _astrologerName = 'Hans Ojha';
+  static const String _astrologerDesignation =
+      'Vedic Astrologer & Kundli Specialist';
+  static const String _astrologerPhone = '+91 9303849941';
 
-  /// Builds the report bytes. Pass fonts to embed the bundled
-  /// Roboto fonts. Without fonts the standard Helvetica fonts
-  /// are used instead, which keeps the content test readable as
-  /// plain text. The default build is compressed.
   static Future<Uint8List> build(
     KundliReportData data, {
     KundliPdfFonts? fonts,
@@ -84,51 +69,94 @@ class KundliPdfBuilder {
   }) async {
     final pw.Font regular = fonts?.regular ?? pw.Font.helvetica();
     final pw.Font bold = fonts?.bold ?? pw.Font.helveticaBold();
-    pw.TextStyle titleStyle(double size) =>
-        pw.TextStyle(font: bold, fontSize: size, color: _saffron);
-    pw.TextStyle headStyle(double size) =>
-        pw.TextStyle(font: bold, fontSize: size);
-    pw.TextStyle bodyStyle(double size) =>
-        pw.TextStyle(font: regular, fontSize: size);
+
+    pw.TextStyle headStyle(double size, {PdfColor? color}) => pw.TextStyle(
+          font: bold,
+          fontSize: size,
+          color: color ?? _indigo,
+        );
+    pw.TextStyle bodyStyle(double size, {PdfColor? color}) => pw.TextStyle(
+          font: regular,
+          fontSize: size,
+          color: color ?? PdfColors.black,
+        );
 
     final pw.Document doc = pw.Document(compress: compress);
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(36),
+        margin: const pw.EdgeInsets.fromLTRB(32, 28, 32, 28),
         header: (pw.Context context) {
           return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: <pw.Widget>[
-              pw.Text(
-                'Dharm Guru Shrinkhala',
-                style: titleStyle(16),
+              pw.Container(
+                padding: const pw.EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                decoration: const pw.BoxDecoration(
+                  color: _indigo,
+                  borderRadius: pw.BorderRadius.all(pw.Radius.circular(8)),
+                ),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: pw.CrossAxisAlignment.center,
+                  children: <pw.Widget>[
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: <pw.Widget>[
+                        pw.Text(
+                          'Dharm Guru Shrinkhala',
+                          style: headStyle(15, color: _gold),
+                        ),
+                        pw.SizedBox(height: 2),
+                        pw.Text(
+                          'Birth Kundli Report  •  ${data.chartKind}',
+                          style: bodyStyle(9.5, color: PdfColors.white),
+                        ),
+                      ],
+                    ),
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.end,
+                      children: <pw.Widget>[
+                        pw.Text(
+                          'Astrologer: $_astrologerName',
+                          style: headStyle(10.5, color: PdfColors.white),
+                        ),
+                        pw.SizedBox(height: 1),
+                        pw.Text(
+                          _astrologerDesignation,
+                          style: bodyStyle(8.5, color: _gold),
+                        ),
+                        pw.Text(
+                          'Phone: $_astrologerPhone',
+                          style: bodyStyle(8.5, color: PdfColors.white),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              pw.Text(
-                'Birth Kundli Report, ${data.chartKind}, '
-                'Report v${data.reportVersion}',
-                style: bodyStyle(10),
-              ),
-              pw.SizedBox(height: 6),
-              pw.Divider(color: _saffron, thickness: 1),
+              pw.SizedBox(height: 4),
+              pw.Container(height: 2, color: _gold),
+              pw.SizedBox(height: 10),
             ],
           );
         },
         footer: (pw.Context context) {
           return pw.Column(
             children: <pw.Widget>[
-              pw.Divider(thickness: 0.5),
+              pw.Divider(color: _border, thickness: 0.6),
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: <pw.Widget>[
                   pw.Text(
-                    'Generated ${data.generatedLabel}, '
-                    'Report v${data.reportVersion}',
-                    style: bodyStyle(8),
+                    'Dharm Guru Shrinkhala  •  Generated ${data.generatedLabel}',
+                    style: bodyStyle(8, color: _muted),
                   ),
                   pw.Text(
                     'Page ${context.pageNumber} of ${context.pagesCount}',
-                    style: bodyStyle(8),
+                    style: bodyStyle(8, color: _muted),
                   ),
                 ],
               ),
@@ -137,58 +165,96 @@ class KundliPdfBuilder {
         },
         build: (pw.Context context) {
           return <pw.Widget>[
-            pw.Text(data.birth.name, style: titleStyle(20)),
-            pw.SizedBox(height: 12),
-            _sectionTitle('Birth details', headStyle(13)),
-            _kvTable(
-              <List<String>>[
-                <String>['Name', data.birth.name],
-                <String>['Date of birth', data.birth.dateOfBirth],
-                <String>['Time of birth', data.timeLabel],
-                <String>['Place of birth', data.birth.placeOfBirth],
-                <String>['Moon rashi', data.birth.rashi],
-                <String>['Nakshatra', data.birth.nakshatra],
-                <String>['Tithi at birth', data.birth.tithiAtBirth],
-              ],
-              bodyStyle(10),
-              headStyle(10),
-            ),
-            pw.SizedBox(height: 14),
-            _sectionTitle('Calculation configuration', headStyle(13)),
-            _kvTable(data.configRows, bodyStyle(10), headStyle(10)),
-            pw.SizedBox(height: 14),
-            _sectionTitle(
-              'North Indian chart, ${data.chartKind}',
-              headStyle(13),
-            ),
-            pw.SizedBox(height: 6),
-            _chart(data, regular, bold),
-            pw.SizedBox(height: 14),
-            _sectionTitle('Planetary positions', headStyle(13)),
-            pw.SizedBox(height: 6),
-            _planetTable(data, bodyStyle(9), headStyle(9)),
-            pw.SizedBox(height: 14),
-            _sectionTitle('Planetary explanations', headStyle(13)),
-            pw.SizedBox(height: 6),
-            pw.Text(
-              'Lagna ${data.kundli.lagna} at ${data.kundli.lagnaDegree}. '
-              'Moon in ${data.kundli.moonRashi}, '
-              '${data.kundli.moonNakshatra}. '
-              'Tithi at birth ${data.kundli.tithiAtBirth}.',
-              style: bodyStyle(10),
-            ),
-            pw.SizedBox(height: 8),
-            ...data.planetLines.map(
-              (String line) => pw.Padding(
-                padding: const pw.EdgeInsets.only(bottom: 4),
-                child: pw.Text(line, style: bodyStyle(10)),
+            pw.Container(
+              padding: const pw.EdgeInsets.all(12),
+              decoration: pw.BoxDecoration(
+                color: _cream,
+                border: pw.Border.all(color: _border, width: 0.8),
+                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
+              ),
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: <pw.Widget>[
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: <pw.Widget>[
+                      pw.Text(data.birth.name, style: headStyle(18)),
+                      pw.SizedBox(height: 3),
+                      pw.Text(
+                        '${data.birth.dateOfBirth}  •  ${data.timeLabel}  •  ${data.birth.placeOfBirth}',
+                        style: bodyStyle(9.5, color: _muted),
+                      ),
+                    ],
+                  ),
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: const pw.BoxDecoration(
+                      color: _saffron,
+                      borderRadius: pw.BorderRadius.all(pw.Radius.circular(12)),
+                    ),
+                    child: pw.Text(
+                      'Lagna: ${data.kundli.lagna}',
+                      style: headStyle(9.5, color: PdfColors.white),
+                    ),
+                  ),
+                ],
               ),
             ),
-            pw.SizedBox(height: 12),
-            pw.Text(
-              'Calculated from the birth details above. Positions are '
-              'sidereal longitudes with the Lahiri ayanamsa.',
-              style: bodyStyle(9),
+            pw.SizedBox(height: 14),
+            pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: <pw.Widget>[
+                pw.Expanded(
+                  flex: 5,
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: <pw.Widget>[
+                      _sectionTitle('Birth Details', headStyle(12)),
+                      _kvTable(
+                        <List<String>>[
+                          <String>['Lagna', '${data.kundli.lagna} (${data.kundli.lagnaDegree})'],
+                          <String>['Moon Rashi', data.birth.rashi],
+                          <String>['Nakshatra', data.birth.nakshatra],
+                          <String>['Tithi at Birth', data.birth.tithiAtBirth],
+                        ],
+                        bodyStyle(9),
+                        headStyle(9),
+                      ),
+                      pw.SizedBox(height: 12),
+                      _sectionTitle('Calculation Setup', headStyle(12)),
+                      _kvTable(data.configRows, bodyStyle(8.5), headStyle(8.5)),
+                    ],
+                  ),
+                ),
+                pw.SizedBox(width: 16),
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.center,
+                  children: <pw.Widget>[
+                    _sectionTitle(
+                      'North Indian Chart (${data.chartKind})',
+                      headStyle(11.5),
+                    ),
+                    pw.SizedBox(height: 4),
+                    _northIndianChart(data, regular, bold),
+                  ],
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 16),
+            _sectionTitle('Planetary Positions', headStyle(12.5)),
+            pw.SizedBox(height: 4),
+            _planetTable(data, bodyStyle(9), headStyle(9, color: PdfColors.white)),
+            pw.SizedBox(height: 14),
+            _sectionTitle('Planetary Summary', headStyle(12.5)),
+            pw.SizedBox(height: 4),
+            ...data.planetLines.map(
+              (String line) => pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 3),
+                child: pw.Text('•  $line', style: bodyStyle(9.5)),
+              ),
             ),
           ];
         },
@@ -199,7 +265,7 @@ class KundliPdfBuilder {
 
   static pw.Widget _sectionTitle(String text, pw.TextStyle style) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.only(bottom: 4),
+      padding: const pw.EdgeInsets.only(bottom: 5),
       child: pw.Text(text, style: style),
     );
   }
@@ -210,21 +276,28 @@ class KundliPdfBuilder {
     pw.TextStyle headStyle,
   ) {
     return pw.Table(
-      border: pw.TableBorder.all(width: 0.5),
+      border: pw.TableBorder.all(color: _border, width: 0.6),
       columnWidths: <int, pw.TableColumnWidth>{
-        0: const pw.FixedColumnWidth(130),
+        0: const pw.FixedColumnWidth(96),
         1: const pw.FlexColumnWidth(),
       },
       children: rows
           .map(
             (List<String> row) => pw.TableRow(
+              decoration: const pw.BoxDecoration(color: _cream),
               children: <pw.Widget>[
                 pw.Padding(
-                  padding: const pw.EdgeInsets.all(5),
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
                   child: pw.Text(row[0], style: headStyle),
                 ),
                 pw.Padding(
-                  padding: const pw.EdgeInsets.all(5),
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
                   child: pw.Text(row[1], style: bodyStyle),
                 ),
               ],
@@ -234,119 +307,122 @@ class KundliPdfBuilder {
     );
   }
 
-  static pw.Widget _chart(
+  /// Authentic North Indian diamond chart drawn with vector lines & centroids.
+  static pw.Widget _northIndianChart(
     KundliReportData data,
     pw.Font regular,
     pw.Font bold,
   ) {
+    const double chartSize = 216.0;
     final int lagnaIndex = kRashis.indexOf(data.kundli.lagna);
     final int start = lagnaIndex < 0 ? 11 : lagnaIndex;
-    String rashiForBhava(int bhava) {
-      return kRashis[(start + bhava - 1) % 12];
-    }
+
+    int rashiNumForBhava(int bhava) => ((start + bhava - 1) % 12) + 1;
 
     List<String> planetsInBhava(int bhava) {
       final List<String> found = <String>[];
-      if (bhava == 1) {
-        found.add('As');
-      }
+      if (bhava == 1) found.add('As');
       for (final PlanetDetail planet in data.kundli.planets) {
         if (planet.bhava == 'Bhava $bhava') {
           final String? abbr = kPlanetAbbreviations[planet.name];
           if (abbr != null) {
-            found.add(abbr);
+            found.add(
+              planet.isRetrograde &&
+                      planet.name != 'Rahu' &&
+                      planet.name != 'Ketu'
+                  ? '$abbr*'
+                  : abbr,
+            );
           }
         }
       }
       return found;
     }
 
-    pw.Widget cell(int bhava) {
-      return pw.Expanded(
-        child: pw.Container(
-          height: 64,
-          decoration: pw.BoxDecoration(
-            border: pw.Border.all(width: 0.5),
-          ),
-          padding: const pw.EdgeInsets.all(4),
-          child: pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: <pw.Widget>[
-              pw.Text(
-                rashiForBhava(bhava),
-                style: pw.TextStyle(font: bold, fontSize: 9),
-              ),
-              pw.Text(
-                planetsInBhava(bhava).join(' '),
-                style: pw.TextStyle(font: regular, fontSize: 9),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    const Map<int, List<double>> centers = <int, List<double>>{
+      1: <double>[0.50, 0.25],
+      2: <double>[0.25, 0.12],
+      3: <double>[0.12, 0.25],
+      4: <double>[0.25, 0.50],
+      5: <double>[0.12, 0.75],
+      6: <double>[0.25, 0.88],
+      7: <double>[0.50, 0.75],
+      8: <double>[0.75, 0.88],
+      9: <double>[0.88, 0.75],
+      10: <double>[0.75, 0.50],
+      11: <double>[0.88, 0.25],
+      12: <double>[0.75, 0.12],
+    };
 
-    final pw.Widget centre = pw.Expanded(
-      flex: 2,
-      child: pw.Container(
-        height: 64,
-        decoration: pw.BoxDecoration(
-          border: pw.Border.all(width: 0.5),
-        ),
-        padding: const pw.EdgeInsets.all(4),
-        child: pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.center,
-          children: <pw.Widget>[
-            pw.Text(
-              'Lagna ${data.kundli.lagna}',
-              style: pw.TextStyle(font: bold, fontSize: 9),
-            ),
-            pw.Text(
-              data.kundli.moonRashi,
-              style: pw.TextStyle(font: regular, fontSize: 9),
-            ),
-            pw.Text(
-              data.kundli.moonNakshatra,
-              style: pw.TextStyle(font: regular, fontSize: 8),
-            ),
-          ],
-        ),
+    const double boxW = 54.0;
+    const double boxH = 42.0;
+
+    return pw.Container(
+      width: chartSize,
+      height: chartSize,
+      decoration: pw.BoxDecoration(
+        color: _cream,
+        border: pw.Border.all(color: _indigo, width: 1.2),
       ),
-    );
-
-    return pw.Column(
-      children: <pw.Widget>[
-        pw.Row(children: <pw.Widget>[
-          cell(_bhavaGrid[0][0]),
-          cell(_bhavaGrid[0][1]),
-          cell(_bhavaGrid[0][2]),
-          cell(_bhavaGrid[0][3]),
-        ]),
-        pw.Row(children: <pw.Widget>[
-          cell(_bhavaGrid[1][0]),
-          centre,
-          cell(_bhavaGrid[1][1]),
-        ]),
-        pw.Row(children: <pw.Widget>[
-          cell(_bhavaGrid[2][0]),
-          pw.Expanded(
-            flex: 2,
-            child: pw.Container(
-              height: 64,
-              decoration: pw.BoxDecoration(
-                border: pw.Border.all(width: 0.5),
+      child: pw.Stack(
+        children: <pw.Widget>[
+          pw.CustomPaint(
+            size: const PdfPoint(chartSize, chartSize),
+            painter: (PdfGraphics canvas, PdfPoint size) {
+              final double w = size.x;
+              final double h = size.y;
+              canvas
+                ..setStrokeColor(_indigo)
+                ..setLineWidth(0.9)
+                ..drawLine(0, 0, w, h)
+                ..strokePath()
+                ..drawLine(0, h, w, 0)
+                ..strokePath()
+                ..moveTo(w * 0.5, 0)
+                ..lineTo(w, h * 0.5)
+                ..lineTo(w * 0.5, h)
+                ..lineTo(0, h * 0.5)
+                ..closePath()
+                ..strokePath();
+            },
+          ),
+          for (int bhava = 1; bhava <= 12; bhava++)
+            pw.Positioned(
+              left: centers[bhava]![0] * chartSize - boxW / 2,
+              top: centers[bhava]![1] * chartSize - boxH / 2,
+              child: pw.Container(
+                width: boxW,
+                height: boxH,
+                alignment: pw.Alignment.center,
+                child: pw.Column(
+                  mainAxisAlignment: pw.MainAxisAlignment.center,
+                  children: <pw.Widget>[
+                    pw.Text(
+                      bhava == 1
+                          ? '${rashiNumForBhava(bhava)} · Lg'
+                          : '${rashiNumForBhava(bhava)}',
+                      style: pw.TextStyle(
+                        font: bold,
+                        fontSize: 7.5,
+                        color: bhava == 1 ? _saffron : _muted,
+                      ),
+                    ),
+                    if (planetsInBhava(bhava).isNotEmpty)
+                      pw.Text(
+                        planetsInBhava(bhava).join(' '),
+                        textAlign: pw.TextAlign.center,
+                        style: pw.TextStyle(
+                          font: bold,
+                          fontSize: 8,
+                          color: _indigo,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-          cell(_bhavaGrid[2][1]),
-        ]),
-        pw.Row(children: <pw.Widget>[
-          cell(_bhavaGrid[3][0]),
-          cell(_bhavaGrid[3][1]),
-          cell(_bhavaGrid[3][2]),
-          cell(_bhavaGrid[3][3]),
-        ]),
-      ],
+        ],
+      ),
     );
   }
 
@@ -357,23 +433,26 @@ class KundliPdfBuilder {
   ) {
     return pw.TableHelper.fromTextArray(
       headers: <String>['Planet', 'Rashi', 'Bhava', 'Degree', 'Lord'],
-      data: data.kundli.planets
-          .map(
-            (PlanetDetail p) => <String>[
-              p.name,
-              p.rashi,
-              p.bhava,
-              p.degree,
-              p.swami,
-            ],
-          )
-          .toList(),
+      data: data.kundli.planets.map((PlanetDetail p) {
+        final String tag = p.isRetrograde && p.name != 'Rahu' && p.name != 'Ketu'
+            ? ' (R)'
+            : p.isCombust
+                ? ' (C)'
+                : '';
+        return <String>[
+          '${p.name}$tag',
+          p.rashi,
+          p.bhava,
+          p.degree,
+          p.swami,
+        ];
+      }).toList(),
       headerStyle: headStyle,
       cellStyle: bodyStyle,
-      border: pw.TableBorder.all(width: 0.5),
-      headerDecoration: const pw.BoxDecoration(
-        color: PdfColors.grey200,
-      ),
+      border: pw.TableBorder.all(color: _border, width: 0.6),
+      headerDecoration: const pw.BoxDecoration(color: _indigo),
+      oddRowDecoration: const pw.BoxDecoration(color: _cream),
+      cellPadding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
     );
   }
 }

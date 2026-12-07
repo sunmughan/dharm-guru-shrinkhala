@@ -223,10 +223,13 @@ void main() {
       final String text = pdfText(bytes).replaceAll(RegExp(r'\s'), '');
       expect(text, contains('TestUser'));
       expect(text, contains('Kumbha'));
-      expect(text, contains('Reportv1.0'));
+      expect(text, contains('DharmGuruShrinkhala'));
+      expect(text, contains('HansOjha'));
+      expect(text, contains('+919303849941'));
+      expect(text, isNot(contains('Reportv1.0')));
       expect(text, contains('28Nov2026'));
-      expect(text, contains('Planetarypositions'));
-      expect(text, contains('Planetaryexplanations'));
+      expect(text, contains('PlanetaryPositions'));
+      expect(text, contains('PlanetarySummary'));
       expect(text, contains('Sun'));
       expect(text, contains('Saturn'));
       expect(text, contains('Page1of'));

@@ -4,7 +4,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/material.dart';
 
-import '../core/build_info.dart';
 import '../core/theme/design_tokens.dart';
 import '../services/admin_metrics.dart';
 import 'admin_phase9_screens.dart';
@@ -346,13 +345,6 @@ class _FirebaseSetupNeededScreen extends StatelessWidget {
             Text(
               'See FIREBASE-SETUP.md for the console steps, then run flutterfire configure.',
               style: AppTextStyles.themed(context, AppTextStyles.body),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              kBuildStamp,
-              style: AppTextStyles.themed(context, AppTextStyles.body.copyWith(
-                color: AppColors.ink2,
-              )),
             ),
             if (errorText != null) ...<Widget>[
               const SizedBox(height: AppSpacing.md),

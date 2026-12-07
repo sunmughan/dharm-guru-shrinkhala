@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../core/input_validation.dart';
 import '../core/theme/design_tokens.dart';
 import '../services/auth_service.dart';
+import '../services/sound_service.dart';
 import '../widgets/brand_mark.dart';
+import '../widgets/motion.dart';
 
 /// Email and password checks live in InputValidation, the one
 /// validator used at every trust boundary. These two names
@@ -49,6 +51,7 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _verificationId;
   bool _codeSent = false;
   bool _busy = false;
+  bool _obscurePassword = true;
 
   AuthService get _auth => widget.authService ?? AuthService();
 
@@ -277,45 +280,74 @@ class _AuthScreenState extends State<AuthScreen> {
       _AuthMode.phone => _codeSent ? 'Verify code' : 'Send code',
     };
     return Scaffold(
-      appBar: AppBar(title: const Text('Dharm Guru Shrinkhala')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.space5),
-            decoration: BoxDecoration(
-              gradient: AppColors.heroGradient,
-              borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-            ),
-            child: Row(
-              children: <Widget>[
-                const BrandMark(size: 48),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        title,
-                        style: AppTextStyles.title.copyWith(
-                          color: Colors.white,
-                          fontSize: 24,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Vedic Kundli • Panchang • Matchmaking',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.cosmicGold,
-                        ),
-                      ),
-                    ],
-                  ),
+      body: CustomScrollView(
+        slivers: <Widget>[
+          SliverToBoxAdapter(
+            child: Container(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                MediaQuery.of(context).padding.top + AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.xl,
+              ),
+              decoration: const BoxDecoration(
+                gradient: AppColors.heroGradient,
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(28),
                 ),
-              ],
+              ),
+              child: Column(
+                children: <Widget>[
+                  const SacredPulseGlow(child: BrandMark(size: 62)),
+                  const SizedBox(height: AppSpacing.space3),
+                  Text(
+                    'Dharm Guru Shrinkhala',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.cardTitle.copyWith(
+                      color: AppColors.cosmicGold,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.title.copyWith(
+                      color: Colors.white,
+                      fontSize: 28,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Vedic Kundli • Panchang • Matchmaking',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: Colors.white70,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.xl,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: SacredEntrance(
+                child: Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    side: const BorderSide(color: AppColors.line),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.space5),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
           if (_mode == _AuthMode.phone) ...<Widget>[
             TextField(
               controller: _phoneController,
@@ -323,6 +355,7 @@ class _AuthScreenState extends State<AuthScreen> {
               decoration: const InputDecoration(
                 labelText: 'Phone number',
                 hintText: '+91 98765 43210',
+                prefixIcon: Icon(Icons.phone_outlined),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -330,26 +363,44 @@ class _AuthScreenState extends State<AuthScreen> {
               TextField(
                 controller: _codeController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'SMS code'),
+                decoration: const InputDecoration(
+                  labelText: 'SMS code',
+                  prefixIcon: Icon(Icons.sms_outlined),
+                ),
               ),
             if (_codeSent) const SizedBox(height: AppSpacing.md),
             if (_error != null) ...<Widget>[
-              Text(
-                _error!,
-                style: AppTextStyles.themed(context, AppTextStyles.body)
-                    .copyWith(color: Theme.of(context).colorScheme.error),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .error
+                      .withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _error!,
+                  style: AppTextStyles.themed(context, AppTextStyles.bodySmall)
+                      .copyWith(color: Theme.of(context).colorScheme.error),
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
             ],
             if (_notice != null) ...<Widget>[
               Text(
                 _notice!,
-                style: AppTextStyles.themed(context, AppTextStyles.body),
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
               ),
               const SizedBox(height: AppSpacing.md),
             ],
             ElevatedButton(
-              onPressed: _busy ? null : _submitPhone,
+              onPressed: _busy
+                  ? null
+                  : () {
+                      SoundService.instance.playTap();
+                      _submitPhone();
+                    },
               child: Text(submitLabel),
             ),
           ] else if (_mode == _AuthMode.forgot && _resetSentTo != null)
@@ -361,61 +412,94 @@ class _AuthScreenState extends State<AuthScreen> {
             TextField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Email'),
+              decoration: const InputDecoration(
+                labelText: 'Email',
+                prefixIcon: Icon(Icons.email_outlined),
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             if (_mode != _AuthMode.forgot) ...<Widget>[
               TextField(
                 controller: _passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password'),
+                obscureText: _obscurePassword,
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () => setState(
+                      () => _obscurePassword = !_obscurePassword,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               if (_mode == _AuthMode.signUp)
                 TextField(
                   controller: _confirmController,
-                  obscureText: true,
-                  decoration:
-                      const InputDecoration(labelText: 'Confirm password'),
+                  obscureText: _obscurePassword,
+                  decoration: const InputDecoration(
+                    labelText: 'Confirm password',
+                    prefixIcon: Icon(Icons.lock_reset_outlined),
+                  ),
                 ),
               if (_mode == _AuthMode.signUp)
                 const SizedBox(height: AppSpacing.md),
             ],
             if (_error != null) ...<Widget>[
-              Text(
-                _error!,
-                style: AppTextStyles.themed(context, AppTextStyles.body)
-                    .copyWith(color: Theme.of(context).colorScheme.error),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .error
+                      .withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _error!,
+                  style: AppTextStyles.themed(context, AppTextStyles.bodySmall)
+                      .copyWith(color: Theme.of(context).colorScheme.error),
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
             ],
             if (_notice != null) ...<Widget>[
               Text(
                 _notice!,
-                style: AppTextStyles.themed(context, AppTextStyles.body),
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
               ),
               const SizedBox(height: AppSpacing.md),
             ],
             ElevatedButton(
-              onPressed: _busy ? null : _submitEmail,
+              onPressed: _busy
+                  ? null
+                  : () {
+                      SoundService.instance.playTap();
+                      _submitEmail();
+                    },
               child: Text(submitLabel),
             ),
           ],
           const SizedBox(height: AppSpacing.md),
-          // Google sign in is on sign in and on create account
-          // both, so a new user can start with Google and an
-          // existing user can link it from either screen.
           if (_mode != _AuthMode.forgot && _mode != _AuthMode.phone) ...<Widget>[
-            OutlinedButton(
-              onPressed: _busy ? null : _submitGoogle,
-              child: const Text('Continue with Google'),
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () {
+                      SoundService.instance.playTap();
+                      _submitGoogle();
+                    },
+              icon: const Icon(Icons.account_circle_outlined),
+              label: const Text('Continue with Google'),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm),
           ],
           if (_mode == _AuthMode.signIn)
-            // One tight row: Forgot password on the left, Create
-            // account on the right. Never stacked full width links
-            // with dead space between them.
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
@@ -452,19 +536,28 @@ class _AuthScreenState extends State<AuthScreen> {
               ],
             ),
           if (_mode == _AuthMode.signIn)
-            TextButton(
+            TextButton.icon(
               onPressed: _busy ? null : () => _showMode(_AuthMode.phone),
-              child: const Text('Sign in with phone instead'),
+              icon: const Icon(Icons.phone_android, size: 18),
+              label: const Text('Sign in with phone instead'),
             ),
           if (_mode != _AuthMode.signIn)
             TextButton(
               onPressed: _busy ? null : () => _showMode(_AuthMode.signIn),
               child: const Text('Back to sign in'),
             ),
-          const SizedBox(height: AppSpacing.md),
+          const Divider(height: AppSpacing.lg),
           Text(
             'Sign in is needed to use the app. No kundli, matching or remedies open without it.',
-            style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+            textAlign: TextAlign.center,
+            style: AppTextStyles.themed(context, AppTextStyles.caption),
+          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
