@@ -358,6 +358,95 @@ class ConsultBookingEngine {
     );
   }
 }
+/// One consult package from the DharmGuru poster. The list
+/// below is the only place packages live, so prices change
+/// in one spot. Payment is always direct in person to Hans
+/// Ojha; no package ever takes an in-app payment.
+class ConsultPackage {
+  const ConsultPackage({
+    required this.id,
+    required this.name,
+    required this.amountLabel,
+    this.duration,
+    this.details = const <String>[],
+  });
+
+  final String id;
+  final String name;
+
+  /// Display amount, for example 'Rs 1,101'.
+  /// 'Voluntary fee' when there is no fixed amount.
+  final String amountLabel;
+
+  /// For example '30 days'. Null when no duration applies.
+  final String? duration;
+  final List<String> details;
+
+  static ConsultPackage? byId(String id) {
+    for (final ConsultPackage package in kConsultPackages) {
+      if (package.id == id) return package;
+    }
+    return null;
+  }
+}
+
+const List<ConsultPackage> kConsultPackages = <ConsultPackage>[
+  ConsultPackage(
+    id: 'masik',
+    name: 'Masik Margdarshan Package',
+    amountLabel: 'Rs 1,101',
+    duration: '30 days',
+    details: <String>[
+      'Vyaktigat kundli vishleshan',
+      'Masik gochar margdarshan',
+      'Pramukh prashnon ka uttar (seemit)',
+      'Upay evam sujhaav',
+    ],
+  ),
+  ConsultPackage(
+    id: 'traimasik',
+    name: 'Traimasik Margdarshan Package',
+    amountLabel: 'Rs 3,101',
+    duration: '90 days',
+    details: <String>[
+      'Vistrit kundli adhyayan',
+      'Traimasik bhavishyafal',
+      'Jeevan ke 3-5 pramukh prashnon ka samadhan',
+      'Upay, anushthan evam margdarshan',
+    ],
+  ),
+  ConsultPackage(
+    id: 'varshik',
+    name: 'Varshik Margdarshan Package',
+    amountLabel: 'Rs 5,100',
+    duration: '365 days',
+    details: <String>[
+      '12 vyaktigat paramarsh satr (prati maah 1 satr)',
+      '12 masik gochar margdarshan',
+      'Varshik kundli samiksha (1 baar)',
+      'Mahatvapurna prashnon ka samadhan',
+      'Upay evam adhyatmik margdarshan',
+    ],
+  ),
+  ConsultPackage(
+    id: 'shubh-muhurat',
+    name: 'Shubh Muhurat',
+    amountLabel: 'Rs 501',
+    details: <String>['Panchang aadharit muhurat nirdharan'],
+  ),
+  ConsultPackage(
+    id: 'vyaktigat-muhurat',
+    name: 'Janmkundli anusaar vyaktigat muhurat',
+    amountLabel: 'Rs 1,100',
+  ),
+  ConsultPackage(
+    id: 'pehli-baar',
+    name: 'Pehli baar kundli dikhane par paramarsh',
+    amountLabel: 'Voluntary fee',
+    details: <String>['Shulk swechhanusar'],
+  ),
+];
+
 /// Phase 8 form helpers, kept alongside the Phase 11 workflow
 /// engine above: validates the booking form (date, time, mode)
 /// and builds the Firestore payloads for bookings and reviews.
@@ -400,6 +489,9 @@ class ConsultBookingForm {
     required String date,
     required String time,
     String? note,
+    String packageName = '',
+    String packageAmount = '',
+    String packageDuration = '',
   }) {
     return <String, Object?>{
       'userId': userId,
@@ -409,6 +501,9 @@ class ConsultBookingForm {
       'date': date,
       'time': time,
       'note': note ?? '',
+      'package': packageName,
+      'packageAmount': packageAmount,
+      'packageDuration': packageDuration,
       'status': 'requested',
       'requestedAt': DateTime.now().toIso8601String(),
     };

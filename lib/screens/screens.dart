@@ -4202,6 +4202,9 @@ class ConsultScreen extends StatelessWidget {
         date: result['date'] ?? '',
         time: result['time'] ?? '',
         note: result['note'],
+        packageName: result['package'] ?? '',
+        packageAmount: result['packageAmount'] ?? '',
+        packageDuration: result['packageDuration'] ?? '',
       ),
     );
     // Local reminder for the morning of the booking day,

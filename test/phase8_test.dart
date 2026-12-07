@@ -276,6 +276,37 @@ void main() {
       expect(payload['status'], 'requested');
       expect(payload['userId'], 'u1');
     });
+    test('P8C6 six consult packages, first time is voluntary', () {
+      expect(kConsultPackages.length, 6);
+      expect(kConsultPackages.first.name, 'Masik Margdarshan Package');
+      expect(kConsultPackages.first.amountLabel, 'Rs 1,101');
+      expect(kConsultPackages.first.duration, '30 days');
+      final ConsultPackage firstTime = kConsultPackages.last;
+      expect(
+        firstTime.name,
+        'Pehli baar kundli dikhane par paramarsh',
+      );
+      expect(firstTime.amountLabel, 'Voluntary fee');
+      expect(firstTime.duration, isNull);
+      expect(ConsultPackage.byId('varshik')?.amountLabel, 'Rs 5,100');
+      expect(ConsultPackage.byId('nope'), isNull);
+    });
+    test('P8C7 booking payload carries the selected package', () {
+      final Map<String, Object?> payload = ConsultBookingForm.payload(
+        userId: 'u1',
+        astrologerId: 'a1',
+        astrologerName: 'Test Astrologer',
+        mode: 'chat',
+        date: '2999-01-01',
+        time: '10:00',
+        packageName: 'Masik Margdarshan Package',
+        packageAmount: 'Rs 1,101',
+        packageDuration: '30 days',
+      );
+      expect(payload['package'], 'Masik Margdarshan Package');
+      expect(payload['packageAmount'], 'Rs 1,101');
+      expect(payload['packageDuration'], '30 days');
+    });
   });
 
   group('Reports and periods', () {

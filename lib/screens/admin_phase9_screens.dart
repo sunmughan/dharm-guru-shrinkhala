@@ -1777,7 +1777,7 @@ class _ConsultationsScreenState extends State<ConsultationsScreen> {
                       '${_s(doc, 'user')}  •  ${_s(doc, 'astrologer').isEmpty ? 'No astrologer yet' : _s(doc, 'astrologer')}',
                     ),
                     subtitle: Text(
-                      '${_stamp(doc['createdAt'])}  •  ${_n(doc, 'durationMinutes').toInt()} minutes',
+                      '${_stamp(doc['createdAt'])}  •  ${_n(doc, 'durationMinutes').toInt()} minutes${_s(doc, 'package').isEmpty ? '' : '  •  ${_s(doc, 'package')} (${_s(doc, 'packageAmount')})'}',
                     ),
                     trailing: _Pill9(
                       label: _s(doc, 'status').isEmpty
@@ -1863,6 +1863,16 @@ class _ConsultationsScreenState extends State<ConsultationsScreen> {
                           'Astrologer: ${astrologer.isEmpty ? 'No astrologer yet' : astrologer}',
                         ),
                         Text('Note: ${_s(doc, 'note')}'),
+                        if (_s(doc, 'package').isNotEmpty) ...<Widget>[
+                          Text(
+                            _s(doc, 'packageDuration').isEmpty
+                                ? 'Package: ${_s(doc, 'package')} • ${_s(doc, 'packageAmount')}'
+                                : 'Package: ${_s(doc, 'package')} • ${_s(doc, 'packageAmount')} • ${_s(doc, 'packageDuration')}',
+                          ),
+                          const Text(
+                            'Payment is made directly in person to Hans Ojha.',
+                          ),
+                        ],
                         const SizedBox(height: AppSpacing.md),
                         DropdownButtonFormField<String>(
                           initialValue: astrologer.isEmpty

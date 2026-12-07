@@ -1360,6 +1360,18 @@ class MyBookingsScreen extends StatelessWidget {
               '${_docStr(doc, 'mode')}  •  ${_docStr(doc, 'date')} at ${_docStr(doc, 'time')}  •  $status',
               style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
             ),
+            if (_docStr(doc, 'package').isNotEmpty) ...<Widget>[
+              Text(
+                _docStr(doc, 'packageDuration').isEmpty
+                    ? '${_docStr(doc, 'package')}  •  ${_docStr(doc, 'packageAmount')}'
+                    : '${_docStr(doc, 'package')}  •  ${_docStr(doc, 'packageAmount')}  •  ${_docStr(doc, 'packageDuration')}',
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+              ),
+              Text(
+                'Payment is made directly in person to Hans Ojha.',
+                style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+              ),
+            ],
             const SizedBox(height: AppSpacing.sm),
             // Hans Ojha's contact, from his astrologers
             // record only: name and the phone number he
@@ -1578,7 +1590,11 @@ class _BookConsultDialogState extends State<BookConsultDialog> {
   final TextEditingController _time = TextEditingController();
   final TextEditingController _note = TextEditingController();
   String _mode = 'chat';
+  String? _packageId;
   String? _error;
+
+  ConsultPackage? get _package =>
+      _packageId == null ? null : ConsultPackage.byId(_packageId!);
 
   @override
   void dispose() {
@@ -1592,7 +1608,8 @@ class _BookConsultDialogState extends State<BookConsultDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text('Book $_mode with ${widget.astrologerName}'),
-      content: Column(
+      content: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           DropdownButton<String>(
@@ -1606,6 +1623,47 @@ class _BookConsultDialogState extends State<BookConsultDialog> {
               if (v != null) setState(() => _mode = v);
             },
           ),
+          DropdownButton<String>(
+            value: _packageId,
+            isExpanded: true,
+            hint: const Text('Choose a package'),
+            items: kConsultPackages
+                .map(
+                  (ConsultPackage package) => DropdownMenuItem<String>(
+                    value: package.id,
+                    child: Text(
+                      '${package.name}  •  ${package.amountLabel}',
+                    ),
+                  ),
+                )
+                .toList(),
+            onChanged: (String? v) {
+              if (v != null) setState(() => _packageId = v);
+            },
+          ),
+          if (_package != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              _package!.duration == null
+                  ? _package!.amountLabel
+                  : '${_package!.amountLabel}  •  ${_package!.duration}',
+              style: AppTextStyles.themed(
+                context,
+                AppTextStyles.subtitle,
+              ),
+            ),
+            for (final String detail in _package!.details)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '•  $detail',
+                  style: AppTextStyles.themed(
+                    context,
+                    AppTextStyles.bodySmall,
+                  ),
+                ),
+              ),
+          ],
           TextField(
             controller: _date,
             readOnly: true,
@@ -1636,6 +1694,7 @@ class _BookConsultDialogState extends State<BookConsultDialog> {
           const SizedBox(height: AppSpacing.sm),
           const Text('A booking is a request until the admin confirms it. No payment is taken here.'),
         ],
+        ),
       ),
       actions: <Widget>[
         TextButton(
@@ -1644,6 +1703,10 @@ class _BookConsultDialogState extends State<BookConsultDialog> {
         ),
         ElevatedButton(
           onPressed: () {
+            if (_package == null) {
+              setState(() => _error = 'Choose a package.');
+              return;
+            }
             final String storedDate = _date.text.trim().contains('-')
                 ? _date.text.trim()
                 : AppUserProfile.storeDate(_date.text.trim()) ?? _date.text.trim();
@@ -1661,6 +1724,9 @@ class _BookConsultDialogState extends State<BookConsultDialog> {
               'date': storedDate,
               'time': _time.text.trim(),
               'note': _note.text.trim(),
+              'package': _package!.name,
+              'packageAmount': _package!.amountLabel,
+              'packageDuration': _package!.duration ?? '',
             });
           },
           child: const Text('Request booking'),
