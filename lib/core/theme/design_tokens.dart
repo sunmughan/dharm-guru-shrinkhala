@@ -24,6 +24,18 @@ class AppColors {
   static const Color line2 = Color(0xFFDCC49A);
   static const Color good = Color(0xFF2F7D4F);
 
+  /// Cosmic Vedic accent palette for hero cards, dark sidebars, and pills.
+  static const Color cosmicIndigo = Color(0xFF1A1433);
+  static const Color cosmicIndigo2 = Color(0xFF2E2252);
+  static const Color cosmicGold = Color(0xFFD4A338);
+  static const Color softSaffron = Color(0xFFFFF0D8);
+
+  static const LinearGradient heroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: <Color>[cosmicIndigo, cosmicIndigo2, Color(0xFF5A251B)],
+  );
+
   /// Pick the light or dark value for the current brightness.
   /// Used for surfaces and borders set explicitly in build
   /// methods instead of coming from the theme.
@@ -259,10 +271,75 @@ class AppTheme {
         onPrimary: AppColors.textOnSaffron,
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.bg,
         foregroundColor: AppColors.ink,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: AppTextStyles.cardTitle,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 14,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.smallRadius),
+          borderSide: const BorderSide(color: AppColors.line),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.smallRadius),
+          borderSide: const BorderSide(color: AppColors.line),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.smallRadius),
+          borderSide: const BorderSide(color: AppColors.saffron, width: 1.5),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.saffron2,
+          side: const BorderSide(color: AppColors.line2, width: 1.2),
+          minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+          ),
+          textStyle: AppTextStyles.button.copyWith(color: AppColors.saffron2),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.surface,
+        indicatorColor: AppColors.softSaffron,
+        elevation: 2,
+        height: 68,
+        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
+          (Set<WidgetState> states) => TextStyle(
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.saffron2
+                : AppColors.ink3,
+          ),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
+          (Set<WidgetState> states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.saffron
+                : AppColors.ink3,
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.surface,
+        selectedColor: AppColors.softSaffron,
+        side: const BorderSide(color: AppColors.line),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(

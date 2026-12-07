@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/input_validation.dart';
 import '../core/theme/design_tokens.dart';
 import '../services/auth_service.dart';
+import '../widgets/brand_mark.dart';
 
 /// Email and password checks live in InputValidation, the one
 /// validator used at every trust boundary. These two names
@@ -280,9 +281,39 @@ class _AuthScreenState extends State<AuthScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: <Widget>[
-          Text(
-            title,
-            style: AppTextStyles.themed(context, AppTextStyles.title),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.space5),
+            decoration: BoxDecoration(
+              gradient: AppColors.heroGradient,
+              borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+            ),
+            child: Row(
+              children: <Widget>[
+                const BrandMark(size: 48),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        style: AppTextStyles.title.copyWith(
+                          color: Colors.white,
+                          fontSize: 24,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Vedic Kundli • Panchang • Matchmaking',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.cosmicGold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           if (_mode == _AuthMode.phone) ...<Widget>[

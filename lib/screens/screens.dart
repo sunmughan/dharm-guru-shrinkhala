@@ -612,133 +612,150 @@ class HomeScreen extends StatelessWidget {
               );
             },
           ),
-          if (firestore != null)
-            _HomeCard(
-              title: 'Notifications',
-              body: 'Horoscope alerts, festival wishes and offers.',
-              icon: Icons.notifications,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => NotificationsScreen(
-                      firestore: firestore!,
-                      authService: authService,
-                    ),
-                  ),
-                );
-              },
-            ),
           _HomeCard(
             title: 'Panchang',
             body: _todayPanchangLine(),
             icon: Icons.calendar_month,
             onTap: () => onOpenTab(2),
           ),
-          _HomeCard(
-            title: 'Kundli Matching',
-            body: 'Guna milan score with dosha check.',
-            icon: Icons.favorite,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => MatchingScreen(
-                    firestore: firestore,
-                    authService: authService,
-                  ),
-                ),
-              );
-            },
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Vedic Astrology Tools',
+            style: AppTextStyles.themed(context, AppTextStyles.cardTitle),
           ),
-          _HomeCard(
-            title: 'Remedies',
-            body: 'Simple upay chosen from your kundli.',
-            icon: Icons.spa,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => RemediesScreen(
-                    firestore: firestore,
-                    authService: authService,
-                  ),
+          const SizedBox(height: AppSpacing.sm),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: AppSpacing.sm,
+            crossAxisSpacing: AppSpacing.sm,
+            childAspectRatio: 1.32,
+            children: <Widget>[
+              _HomeToolTile(
+                title: 'Kundli Matching',
+                subtitle: '36-Guna & Manglik',
+                icon: Icons.favorite_outline,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => MatchingScreen(
+                        firestore: firestore,
+                        authService: authService,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              _HomeToolTile(
+                title: 'Remedies',
+                subtitle: 'Personalised upay',
+                icon: Icons.spa_outlined,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => RemediesScreen(
+                        firestore: firestore,
+                        authService: authService,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              _HomeToolTile(
+                title: 'Dasha and Gochar',
+                subtitle: 'Transits & Sade Sati',
+                icon: Icons.timeline,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => GocharScreen(
+                        firestore: firestore,
+                        authService: authService,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              _HomeToolTile(
+                title: 'Numerology',
+                subtitle: 'Mulank & Lo Shu',
+                icon: Icons.calculate_outlined,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => NumerologyScreen(
+                        firestore: firestore,
+                        authService: authService,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              _HomeToolTile(
+                title: 'Reports',
+                subtitle: 'PDF & saved charts',
+                icon: Icons.description_outlined,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ReportsScreen(
+                        firestore: firestore,
+                        authService: authService,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              _HomeToolTile(
+                title: 'Birth Profiles',
+                subtitle: 'Family charts',
+                icon: Icons.group_outlined,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => BirthProfilesScreen(
+                        firestore: firestore,
+                        authService: authService,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              _HomeToolTile(
+                title: 'Library',
+                subtitle: 'Dasha & festivals',
+                icon: Icons.menu_book_outlined,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => LibraryScreen(
+                        firestore: firestore,
+                        authService: authService,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              if (firestore != null)
+                _HomeToolTile(
+                  title: 'Notifications',
+                  subtitle: 'Alerts & wishes',
+                  icon: Icons.notifications_outlined,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => NotificationsScreen(
+                          firestore: firestore!,
+                          authService: authService,
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
+            ],
           ),
-          _HomeCard(
-            title: 'Numerology',
-            body: 'Life Path and Destiny numbers from your name and birth date.',
-            icon: Icons.calculate,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => NumerologyScreen(
-                    firestore: firestore,
-                    authService: authService,
-                  ),
-                ),
-              );
-            },
-          ),
-          _HomeCard(
-            title: 'Dasha and Gochar',
-            body: 'Current dasha, transits today and Sade Sati.',
-            icon: Icons.timeline,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => GocharScreen(
-                    firestore: firestore,
-                    authService: authService,
-                  ),
-                ),
-              );
-            },
-          ),
-          _HomeCard(
-            title: 'Reports',
-            body: 'Kundli and panchang reports you saved.',
-            icon: Icons.description,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ReportsScreen(
-                    firestore: firestore,
-                    authService: authService,
-                  ),
-                ),
-              );
-            },
-          ),
-          _HomeCard(
-            title: 'Birth Profiles',
-            body: 'Birth details for family members.',
-            icon: Icons.group,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => BirthProfilesScreen(
-                    firestore: firestore,
-                    authService: authService,
-                  ),
-                ),
-              );
-            },
-          ),
-          _HomeCard(
-            title: 'Library',
-            body: 'Dasha timeline, festival days and planet reference.',
-            icon: Icons.menu_book,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => LibraryScreen(
-                    firestore: firestore,
-                    authService: authService,
-                  ),
-                ),
-              );
-            },
-          ),
+          const SizedBox(height: AppSpacing.md),
           _HomeCard(
             title: 'Live Consult',
             body: 'Chat and call with an astrologer. Pricing to be decided.',
@@ -746,6 +763,76 @@ class HomeScreen extends StatelessWidget {
             onTap: () => onOpenTab(3),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HomeToolTile extends StatelessWidget {
+  const _HomeToolTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.space3),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.resolve(
+                    context,
+                    AppColors.softSaffron,
+                    AppColorsDark.surface2,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: AppColors.saffron, size: 22),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.listTitle,
+                    ).copyWith(fontSize: 15),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.themed(
+                      context,
+                      AppTextStyles.caption,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -768,9 +855,30 @@ class _HomeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: ListTile(
-        leading: Icon(icon, color: AppColors.deepSaffron, size: 32),
-        title: Text(title, style: AppTextStyles.themed(context, AppTextStyles.subtitle)),
-        subtitle: Text(body, style: AppTextStyles.themed(context, AppTextStyles.bodySmall)),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: AppColors.resolve(
+              context,
+              AppColors.softSaffron,
+              AppColorsDark.surface2,
+            ),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(icon, color: AppColors.deepSaffron, size: 24),
+        ),
+        title: Text(
+          title,
+          style: AppTextStyles.themed(context, AppTextStyles.cardTitle),
+        ),
+        subtitle: Text(
+          body,
+          style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+        ),
         trailing: const Icon(Icons.chevron_right),
         onTap: onTap,
       ),
@@ -972,18 +1080,46 @@ class _HomeGreeting extends StatelessWidget {
         ],
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          'Namaste, ${profile.name}',
-          style: AppTextStyles.themed(context, AppTextStyles.display),
-        ),
-        Text(
-          'Birth ${profile.birthLine}.',
-          style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
-        ),
-      ],
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.space5),
+      decoration: BoxDecoration(
+        gradient: AppColors.heroGradient,
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Namaste, ${profile.name}',
+                  style: AppTextStyles.title.copyWith(
+                    color: Colors.white,
+                    fontSize: 24,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Birth ${profile.birthLine}.',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.cosmicGold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          IconButton(
+            onPressed: () => onOpenTab(1),
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.white.withValues(alpha: 0.14),
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.auto_awesome),
+          ),
+        ],
+      ),
     );
   }
 }

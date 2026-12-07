@@ -147,28 +147,33 @@ class _AppShellState extends State<AppShell> {
       },
       child: Scaffold(
         body: IndexedStack(index: _currentIndex, children: tabs),
-        bottomNavigationBar: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: _goToTab,
-          items: const <BottomNavigationBarItem>[
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: _goToTab,
+          destinations: const <NavigationDestination>[
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
               label: 'Home',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.grid_on),
+            NavigationDestination(
+              icon: Icon(Icons.auto_awesome_mosaic_outlined),
+              selectedIcon: Icon(Icons.auto_awesome_mosaic),
               label: 'Kundli',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.calendar_month),
+            NavigationDestination(
+              icon: Icon(Icons.wb_sunny_outlined),
+              selectedIcon: Icon(Icons.wb_sunny),
               label: 'Panchang',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.chat),
+            NavigationDestination(
+              icon: Icon(Icons.forum_outlined),
+              selectedIcon: Icon(Icons.forum),
               label: 'Consult',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
               label: 'Profile',
             ),
           ],

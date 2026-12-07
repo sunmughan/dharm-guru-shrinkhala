@@ -15,6 +15,7 @@ import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../services/notification_schedule.dart';
 import '../services/user_profile.dart';
+import '../widgets/brand_mark.dart';
 
 /// Admin app for Dharm Guru Shrinkhala. Same Firebase project as
 /// the user app, same auth system, owner only. Admin screens are
@@ -741,65 +742,91 @@ class _AdminShellState extends State<AdminShell> {
 
   Widget _rail() {
     return Container(
-      width: 240,
-      color: AppColors.resolve(
-        context,
-        AppColors.surface2,
-        AppColorsDark.surface2,
-      ),
+      width: 244,
+      color: AppColors.cosmicIndigo,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Text(
-              'Dharm Guru',
-              style: AppTextStyles.themed(
-                context,
-                AppTextStyles.title.copyWith(fontFamily: 'Georgia'),
-              ),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.md,
             ),
-          ),
-          ...List<Widget>.generate(_labels.length, (int i) {
-            final bool active = i == _index;
-            return ListTile(
-              leading: Icon(
-                _icons[i],
-                color: active ? AppColors.saffron2 : AppColors.ink2,
-              ),
-              title: Text(
-                _labels[i],
-                style: AppTextStyles.themed(
-                  context,
-                  AppTextStyles.body.copyWith(
-                    color: active ? AppColors.saffron2 : AppColors.ink2,
-                    fontWeight:
-                        active ? FontWeight.w600 : FontWeight.normal,
-                  ),
-                ),
-              ),
-              selected: active,
-              onTap: () => _go(i),
-            );
-          }),
-          const Spacer(),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: <Widget>[
-                Text(
-                  'Admin',
-                  style: AppTextStyles.themed(
-                    context,
-                    AppTextStyles.caption,
+                const BrandMark(size: 36),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Dharm Guru',
+                        style: AppTextStyles.cardTitle.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        'Admin Studio',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.cosmicGold,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                TextButton(
-                  onPressed: () => widget.auth.signOut(),
-                  child: const Text('Sign out'),
                 ),
               ],
+            ),
+          ),
+          const Divider(color: Color(0x26FFFFFF), height: 1),
+          const SizedBox(height: AppSpacing.xs),
+          Expanded(
+            child: ListView.builder(
+              itemCount: _labels.length,
+              itemBuilder: (BuildContext context, int i) {
+                final bool active = i == _index;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 2,
+                  ),
+                  child: ListTile(
+                    dense: true,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    tileColor: active
+                        ? AppColors.saffron.withValues(alpha: 0.22)
+                        : null,
+                    leading: Icon(
+                      _icons[i],
+                      color: active ? AppColors.cosmicGold : Colors.white70,
+                      size: 20,
+                    ),
+                    title: Text(
+                      _labels[i],
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: active ? Colors.white : Colors.white70,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                    selected: active,
+                    onTap: () => _go(i),
+                  ),
+                );
+              },
+            ),
+          ),
+          const Divider(color: Color(0x26FFFFFF), height: 1),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: TextButton.icon(
+              onPressed: () => widget.auth.signOut(),
+              style: TextButton.styleFrom(foregroundColor: Colors.white70),
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text('Sign out'),
             ),
           ),
         ],
@@ -833,30 +860,66 @@ class _AdminShellState extends State<AdminShell> {
         return Scaffold(
           appBar: AppBar(title: Text(_labels[_index])),
           drawer: Drawer(
+            backgroundColor: AppColors.cosmicIndigo,
             child: ListView(
               children: <Widget>[
                 DrawerHeader(
-                  child: Text(
-                    'Dharm Guru',
-                    style: AppTextStyles.themed(
-                      context,
-                      AppTextStyles.title,
-                    ),
+                  decoration: const BoxDecoration(
+                    gradient: AppColors.heroGradient,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      const BrandMark(size: 44),
+                      const SizedBox(width: AppSpacing.sm),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'Dharm Guru',
+                            style: AppTextStyles.cardTitle.copyWith(
+                              color: Colors.white,
+                            ),
+                          ),
+                          Text(
+                            'Admin Studio',
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.cosmicGold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
                 ...List<Widget>.generate(_labels.length, (int i) {
+                  final bool active = i == _index;
                   return ListTile(
-                    leading: Icon(_icons[i]),
-                    title: Text(_labels[i]),
-                    selected: i == _index,
+                    leading: Icon(
+                      _icons[i],
+                      color: active ? AppColors.cosmicGold : Colors.white70,
+                    ),
+                    title: Text(
+                      _labels[i],
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: active ? Colors.white : Colors.white70,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                    selected: active,
                     onTap: () {
                       Navigator.of(context).pop();
                       _go(i);
                     },
                   );
                 }),
+                const Divider(color: Color(0x26FFFFFF)),
                 ListTile(
-                  title: const Text('Sign out'),
+                  leading: const Icon(Icons.logout, color: Colors.white70),
+                  title: const Text(
+                    'Sign out',
+                    style: TextStyle(color: Colors.white70),
+                  ),
                   onTap: () => widget.auth.signOut(),
                 ),
               ],
