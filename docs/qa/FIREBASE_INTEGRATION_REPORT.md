@@ -47,7 +47,7 @@ Full suite 410 tests, 0 failing, wall time 1 minute 41 seconds. Firebase related
 These are the last live console facts, recorded in `docs/implementation/FEATURE_INVENTORY.md`. None was re-verified in Release 17.
 
 1. Firestore rules published from the repo file, live version matches.
-2. Owner record for admin@gmail.com, role owner, exists in the admins collection.
+2. Owner record for the old default admin account, role owner, existed in the admins collection; delete it per FIREBASE-SETUP.md section 11.
 3. Rules Playground: owner write allowed, non-owner write denied.
 4. Remote Config premium_enabled false is the live value.
 5. Admin iOS app registered (bundle com.codeair.dharmgurushrinkhala.admin).

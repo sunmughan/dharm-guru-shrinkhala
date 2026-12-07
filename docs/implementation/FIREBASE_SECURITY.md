@@ -70,7 +70,7 @@ Goal: the owner exists exactly once, created by a trusted server side process, a
 
 ### 3.3 Seed account
 
-The seed admin@gmail.com with its default password is NOT removed in this phase. It was the user Round 4 order on 27 Nov, and the master instruction orders its removal, so the two orders conflict. The decision goes to the parent. This phase only designs the replacement.
+The seed account with its default password is NOT removed in this phase. It was the user Round 4 order on 27 Nov, and the master instruction orders its removal, so the two orders conflict. The decision goes to the parent. This phase only designs the replacement.
 
 Removal sequence, for the parent decision, after provisioning in 3.1 is proven working on live:
 

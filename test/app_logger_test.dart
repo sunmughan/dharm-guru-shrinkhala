@@ -23,7 +23,7 @@ void main() {
 
     test('LOG-04 redacts an email inside an error object string', () {
       expect(
-        AppLogger.redact('AuthException for admin@gmail.com code 123456'),
+        AppLogger.redact('AuthException for user@example.com code 123456'),
         'AuthException for [email] code [number]',
       );
     });

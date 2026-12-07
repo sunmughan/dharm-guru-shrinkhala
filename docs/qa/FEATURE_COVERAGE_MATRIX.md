@@ -39,7 +39,7 @@ Browser test IDs: UG01 to UG30 (user), ADM001 to ADM029 (admin). "Blocked" in th
 | 2.6 | Push notifications, admin side | lib/screens/admin_screens.dart NotificationsScreenAdmin, lib/services/notification_schedule.dart | None, compose only | test/notification_schedule_test.dart | ADM023 | PARTIALLY IMPLEMENTED. No send call anywhere. |
 | 2.7 | Content moderation | lib/screens/admin_screens.dart ModerationScreen | Firestore moderation, owner only | test/admin_proof_test.dart | ADM019 | WORKING in code, browser BLOCKED on DF02 |
 | 2.8 | Admin account screen | lib/screens/admin_screens.dart AdminAccountScreen | Firebase Auth | test/admin_proof_test.dart, test/admin_gate_test.dart | ADM029 | WORKING in code, browser BLOCKED on DF02 |
-| 2.9 | Admin gate and admin seed | lib/screens/admin_screens.dart DharmGuruAdminApp, lib/services/firestore_service.dart isAdmin/isAdminUser, lib/services/admin_seed_service.dart | Firestore admins, Firebase Auth | test/admin_gate_test.dart | ADM001 to ADM010, ADM027, ADM028 | WORKING with P0-1 open: any signed-in user can create their own admins document as owner (rules line 41). Seed admin@gmail.com / admin123 stays until secure owner provisioning is proven. |
+| 2.9 | Admin gate and admin seed | lib/screens/admin_screens.dart DharmGuruAdminApp, lib/services/firestore_service.dart isAdmin/isAdminUser, lib/services/admin_seed_service.dart | Firestore admins, Firebase Auth | test/admin_gate_test.dart | ADM001 to ADM010, ADM027, ADM028 | WORKING with P0-1 open: any signed-in user can create their own admins document as owner (rules line 41). Seed removed in commit 41dd9ba; invite code setup with two slots now. |
 
 ## 2b. Admin Phase 9 screens (not in the baseline inventory, added in Phase 9)
 

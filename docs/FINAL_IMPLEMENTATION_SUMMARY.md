@@ -53,7 +53,7 @@ Project dharm-guru-shrinkhala, project number 987289079284, Firestore asia-south
 
 1. Firestore rules: no open allow anywhere (static audit RULES-01 to RULES-08 passing, CI rules-gate on every push). Users own document only. Published content writes owner only. Chats participant or owner only. Payments and moderation owner only.
 2. P0-1 OPEN, confirmed: `firebase/firestore.rules` line 41 lets any signed-in user create their own `admins/{uid}` document with role owner, and `ensureAdminDoc` writes role owner for any Google account signing into the admin app. Not fixed in this release because the fix breaks the admin seed bootstrap on fresh installs; the seed was the owner Round 4 order and its removal needs secure owner provisioning proven working plus the owner decision. Full evidence in `docs/qa/FIREBASE_SECURITY_REPORT.md`.
-3. Admin seed admin@gmail.com / admin123 stays in place for the same reason. The owner record exists live in the console.
+3. Admin seed: removed in commit 41dd9ba (invite code setup, two slots). Delete the old owner record per FIREBASE-SETUP.md section 11.
 4. Retry predicate never retries permission-denied, not-found or invalid-argument, so a denied write fails fast instead of hammering the backend.
 5. Logging is redacted (AppLogger, Phase 12). No secret, token, password or API key is printed in chat, files or reports. The GOOGLE_PLACES_API_KEY secret does not exist in the repo; autocomplete behaves as a plain text field until the owner sets it.
 

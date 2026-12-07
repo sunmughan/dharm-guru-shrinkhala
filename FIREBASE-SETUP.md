@@ -215,9 +215,9 @@ of the two slots with role `owner`.
 * Firestore created, locked mode rules in place
 * Cloud Messaging reachable from the console composer
 * Remote Config parameters published
-* Default admin account seeded on first admin launch
-  (`admin@gmail.com` / `admin123`), password changed after
-  first sign in
+* Default admin account removed in commit 41dd9ba; admin
+  access is now invite code setup with two slots, see
+  section 11
 * `admins/{your uid}` document created with role `owner`
 * `firebase/firestore.rules` published in the console
 * Crashlytics removed from the app, do not re-enable it (section 8)

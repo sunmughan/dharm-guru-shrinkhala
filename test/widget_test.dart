@@ -974,7 +974,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No horoscope published yet.'), findsNothing);
     expect(find.text('Career'), findsOneWidget);
-    await tester.tap(find.text('Simha'));
+    await tester.tap(find.byType(DropdownButton<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simha').last);
     await tester.pumpAndSettle();
     expect(find.text('Rashi: Simha'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -1358,7 +1360,7 @@ void main() {
         showSplash: false,
         authService: _FakeAuthService(
           signedInValue: true,
-          userEmail: 'admin@gmail.com',
+          userEmail: 'seed@example.com',
         ),
         firestoreService: _FakeFirestore(admin: false),
       ),

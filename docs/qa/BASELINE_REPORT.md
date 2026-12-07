@@ -30,7 +30,7 @@ Feature inventory at baseline: `docs/implementation/FEATURE_INVENTORY.md`, 19 us
 2. Cloud Functions: still none. No `functions/` directory, no dependency. This is the owner order, not a gap to fill without his word.
 3. Hindi copy: still none. All copy is English. The owner never ordered Hindi copy.
 4. Payment provider: still not decided. No purchase code, no webhook, no price. The premium gate works; the product behind it does not exist yet.
-5. Admin seed admin@gmail.com / admin123: still in place. Removal needs secure owner provisioning proven working first, decision goes to the parent. The seed was the owner own Round 4 order.
+5. Admin seed: removed in commit 41dd9ba (invite code setup, two slots). The seed was the owner own Round 4 order.
 6. FCM token: fetched, never stored against the user document. No push can be addressed to a user. Real device delivery is not proven.
 7. App Check: still not configured. No dependency, no code, no console enforcement state.
 
@@ -38,7 +38,7 @@ Feature inventory at baseline: `docs/implementation/FEATURE_INVENTORY.md`, 19 us
 
 1. P0-1: any signed-in user can create their own `admins/{uid}` document with role owner. Rule `firebase/firestore.rules` line 41: `allow create: if request.auth != null && request.auth.uid == uid`. The emulator rules tests prove it: T05 fails against the shipped rules. See `docs/qa/FIREBASE_SECURITY_REPORT.md`. Fix needs the owner decision: the rule change breaks the admin seed bootstrap on fresh installs.
 2. P0-2 (baseline wording): `ensureAdminDoc` writes role owner for any Google account that signs in through the admin app. Same root cause as P0-1, same decision needed.
-3. The owner record for admin@gmail.com, uid XUdDmGwDGXMsxG883un42zEe7X72, role owner, exists live in the admins collection, console verified 28 Nov 2026 00:06 IST.
+3. The owner record for the old default admin account, uid XUdDmGwDGXMsxG883un42zEe7X72, role owner, existed live in the admins collection, console verified 28 Nov 2026 00:06 IST. Delete it per FIREBASE-SETUP.md section 11.
 
 ## Release 17 numbers
 

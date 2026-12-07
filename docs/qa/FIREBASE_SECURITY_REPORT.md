@@ -33,7 +33,7 @@ Rule `firebase/firestore.rules` line 41:
 
 `allow create: if request.auth != null && request.auth.uid == uid;`
 
-Any signed-in user can create their own `admins/{uid}` document with any role, including `owner`. The app compounds it: `ensureAdminDoc` writes role owner for any Google account that signs in through the admin app (baseline item 2.9c). The live owner record for admin@gmail.com already exists in the console, so the escalation path is: any Google account, sign in to the admin app, get an owner document, get full owner access.
+Any signed-in user can create their own `admins/{uid}` document with any role, including `owner`. The app compounds it: `ensureAdminDoc` writes role owner for any Google account that signs in through the admin app (baseline item 2.9c). The live owner record for the old default admin account already existed in the console, so the escalation path was: any Google account, sign in to the admin app, get an owner document, get full owner access.
 
 The emulator test T05 asserts exactly this denial and is written to FAIL against the shipped rules. The test file header says so, and the rule text proves it. This is a real P0.
 
