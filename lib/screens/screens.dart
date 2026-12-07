@@ -2259,6 +2259,11 @@ class _HoroscopeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // DropdownButton throws when its value is not a menu item.
+    final String rashiValue = DailyHoroscopeEngine.rashiList.firstWhere(
+      (String r) => r.toLowerCase() == selectedRashi.trim().toLowerCase(),
+      orElse: () => DailyHoroscopeEngine.rashiList.first,
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Daily Horoscope')),
       body: ListView(
@@ -2273,36 +2278,62 @@ class _HoroscopeView extends StatelessWidget {
             style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
           ),
           const SizedBox(height: AppSpacing.sm),
-          SizedBox(
-            height: 40,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: DailyHoroscopeEngine.rashiList.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 6),
-              itemBuilder: (BuildContext context, int i) {
-                final String r = DailyHoroscopeEngine.rashiList[i];
-                final bool sel =
-                    r.toLowerCase() == selectedRashi.trim().toLowerCase();
-                return ChoiceChip(
-                  label: Text(r),
-                  selected: sel,
-                  onSelected: (_) => onRashiChanged?.call(r),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            children: <String>['daily', 'weekly', 'monthly', 'yearly']
-                .map(
-                  (String value) => ChoiceChip(
-                    label: Text(value),
-                    selected: period == value,
-                    onSelected: (_) => onPeriodChanged?.call(value),
-                  ),
-                )
-                .toList(),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Row(
+                  children: <Widget>[
+                    const Icon(Icons.auto_awesome, size: 18),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: DropdownButton<String>(
+                        value: rashiValue,
+                        isExpanded: true,
+                        isDense: true,
+                        items: DailyHoroscopeEngine.rashiList
+                            .map(
+                              (String r) => DropdownMenuItem<String>(
+                                value: r,
+                                child: Text(r),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) onRashiChanged?.call(v);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Row(
+                  children: <Widget>[
+                    const Icon(Icons.filter_list, size: 18),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: DropdownButton<String>(
+                        value: period,
+                        isExpanded: true,
+                        isDense: true,
+                        items: <String>['daily', 'weekly', 'monthly', 'yearly']
+                            .map(
+                              (String value) => DropdownMenuItem<String>(
+                                value: value,
+                                child: Text(value),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) onPeriodChanged?.call(v);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.md),
           if (period != 'daily') ...<Widget>[
