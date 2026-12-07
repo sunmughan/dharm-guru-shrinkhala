@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/design_tokens.dart';
 import '../../screens/auth_screen.dart';
 import '../../screens/screens.dart';
+import '../../screens/user_modules.dart';
 import '../../services/auth_service.dart';
 import '../../services/calc_config_resolver.dart';
 import '../../services/daily_horoscope.dart';
@@ -58,10 +59,19 @@ class _AppShellState extends State<AppShell> {
   late final AuthService _auth = widget.authService ?? AuthService();
   StreamSubscription<ActiveCalcConfig>? _calcConfigSub;
 
+  /// Watches the user's own bookings for the admin
+  /// confirming one. No Cloud Function exists, so the
+  /// confirmation alert is local: it fires while this
+  /// app is running and the booking flips from requested
+  /// to booked or assigned.
+  StreamSubscription<List<Map<String, dynamic>>>? _bookingSub;
+  final Map<String, String> _seenBookingStatus = <String, String>{};
+
   @override
   void initState() {
     super.initState();
     _calcConfigSub = CalcConfigResolver.watchActive(_firestore).listen((_) {});
+    _watchBookingConfirmations();
     SoundService.instance.init();
     // The notification permission dialog appears here and only
     // here: on the main screen, after onboarding and sign in,
@@ -75,7 +85,45 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     _calcConfigSub?.cancel();
+    _bookingSub?.cancel();
     super.dispose();
+  }
+
+  void _watchBookingConfirmations() {
+    final String? uid = _auth.currentUserId;
+    if (uid == null) return;
+    _bookingSub = _firestore.watchDocs('consultations').listen(
+      (List<Map<String, dynamic>> docs) {
+        for (final Map<String, dynamic> doc in docs) {
+          if (doc['userId'] != uid) continue;
+          final String id = doc['id'] is String ? doc['id'] as String : '';
+          if (id.isEmpty) continue;
+          final String status =
+              doc['status'] is String ? doc['status'] as String : '';
+          final String? previous = _seenBookingStatus[id];
+          _seenBookingStatus[id] = status;
+          // First snapshot only seeds: bookings already
+          // confirmed before this launch never alert.
+          if (previous == 'requested' &&
+              (status == 'booked' || status == 'assigned')) {
+            final String date =
+                doc['date'] is String ? doc['date'] as String : '';
+            final String time =
+                doc['time'] is String ? doc['time'] as String : '';
+            NotificationService.showBookingConfirmedNow(
+              bookingId: id,
+              date: date,
+              time: time,
+            );
+            NotificationService.scheduleBookingDayReminder(
+              bookingId: id,
+              date: date,
+              time: time,
+            );
+          }
+        }
+      },
+    );
   }
 
   Future<void> _askNotificationPermissionOnce() async {
@@ -173,6 +221,18 @@ class _AppShellState extends State<AppShell> {
         break;
       case NotificationTarget.consult:
         _goToTab(3);
+        break;
+      case NotificationTarget.myBookings:
+        _goToTab(3);
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MyBookingsScreen(
+              firestore: _firestore,
+              authService: _auth,
+              highlightId: link.bookingId,
+            ),
+          ),
+        );
         break;
       case NotificationTarget.chat:
         _goToTab(3);

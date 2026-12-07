@@ -69,4 +69,45 @@ void main() {
     );
     expect(payload['body'], 'A strong day for money talks.');
   });
+
+  test('booking day reminder is 08:00 on the booking day', () {
+    expect(
+      NotificationSchedule.bookingDayReminderTime(
+        date: '2026-12-10',
+        time: '17:30',
+        now: DateTime(2026, 12, 7, 10, 0),
+      ),
+      DateTime(2026, 12, 10, 8, 0),
+    );
+  });
+
+  test('booking day reminder is null once that morning passed', () {
+    expect(
+      NotificationSchedule.bookingDayReminderTime(
+        date: '2026-12-10',
+        time: '17:30',
+        now: DateTime(2026, 12, 10, 9, 0),
+      ),
+      isNull,
+    );
+  });
+
+  test('booking day reminder is null for a bad date or time', () {
+    expect(
+      NotificationSchedule.bookingDayReminderTime(
+        date: 'not-a-date',
+        time: '17:30',
+        now: DateTime(2026, 12, 7, 10, 0),
+      ),
+      isNull,
+    );
+    expect(
+      NotificationSchedule.bookingDayReminderTime(
+        date: '2026-12-10',
+        time: '25:00',
+        now: DateTime(2026, 12, 7, 10, 0),
+      ),
+      isNull,
+    );
+  });
 }

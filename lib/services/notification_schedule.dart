@@ -56,4 +56,33 @@ class NotificationSchedule {
       'body': summary,
     };
   }
+
+  /// Morning reminder for a consultation booking: 08:00 on
+  /// the booking day, so the user is told the same morning
+  /// their booking is today. Date is yyyy-MM-dd, time is
+  /// HH:mm, as stored on the booking. Null when either is
+  /// unparseable or that morning has already passed.
+  static DateTime? bookingDayReminderTime({
+    required String date,
+    required String time,
+    required DateTime now,
+  }) {
+    final DateTime? day = DateTime.tryParse(date);
+    final List<String> bits = time.split(':');
+    final int? hour = bits.isNotEmpty ? int.tryParse(bits[0]) : null;
+    final int? minute = bits.length > 1 ? int.tryParse(bits[1]) : null;
+    if (day == null ||
+        bits.length != 2 ||
+        hour == null ||
+        minute == null ||
+        hour < 0 ||
+        hour > 23 ||
+        minute < 0 ||
+        minute > 59) {
+      return null;
+    }
+    final DateTime reminder =
+        DateTime(day.year, day.month, day.day, 8, 0);
+    return reminder.isAfter(now) ? reminder : null;
+  }
 }

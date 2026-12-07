@@ -4192,7 +4192,7 @@ class ConsultScreen extends StatelessWidget {
       ),
     );
     if (result == null || !context.mounted) return;
-    await firestore!.addDoc(
+    final String bookingId = await firestore!.addDoc(
       'consultations',
       ConsultBookingForm.payload(
         userId: uid,
@@ -4203,6 +4203,13 @@ class ConsultScreen extends StatelessWidget {
         time: result['time'] ?? '',
         note: result['note'],
       ),
+    );
+    // Local reminder for the morning of the booking day,
+    // scheduled on this device at creation.
+    await NotificationService.scheduleBookingDayReminder(
+      bookingId: bookingId,
+      date: result['date'] ?? '',
+      time: result['time'] ?? '',
     );
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

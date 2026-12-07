@@ -3,11 +3,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme/design_tokens.dart';
+import '../models/astrologer.dart';
 import '../models/kundli.dart';
 import '../models/panchang.dart';
 import '../services/astro.dart';
+import '../services/astrologer_service.dart';
 import '../services/auth_service.dart';
 import '../services/birth_profile.dart';
 import '../services/consult_booking.dart';
@@ -18,6 +21,7 @@ import '../services/kundli_pdf.dart';
 import '../services/kundli_report.dart';
 import '../services/library_content.dart';
 import '../services/notification_prefs.dart';
+import '../services/notification_service.dart';
 import '../services/numerology.dart';
 import '../services/report_builder.dart';
 import '../services/sound_service.dart';
@@ -1286,10 +1290,128 @@ class _SettingsScreenState extends State<SettingsScreen> {
 /// My bookings screen: bookings the user requested, cancel
 /// a requested booking, and leave a review for an astrologer.
 class MyBookingsScreen extends StatelessWidget {
-  const MyBookingsScreen({super.key, this.firestore, this.authService});
+  const MyBookingsScreen({
+    super.key,
+    this.firestore,
+    this.authService,
+    this.highlightId,
+  });
 
   final FirestoreService? firestore;
   final AuthService? authService;
+
+  /// Booking id to highlight, from a booking notification
+  /// tap. Null when the screen opens normally.
+  final String? highlightId;
+
+  Future<void> _callHansOjha(
+    BuildContext context,
+    Astrologer astrologer,
+  ) async {
+    final Uri? uri = AstrologerService.callUri(astrologer);
+    if (uri == null) return;
+    final bool opened = await launchUrl(uri);
+    if (!opened && context.mounted) {
+      _showMsg(context, 'Could not open the dialer.');
+    }
+  }
+
+  Widget _bookingCard(
+    BuildContext context,
+    Map<String, dynamic> doc,
+    FirestoreService firestore,
+    Astrologer? hansOjha,
+  ) {
+    final String status = _docStr(doc, 'status');
+    final bool highlighted =
+        highlightId != null && highlightId == _docStr(doc, 'id');
+    final String? hansPhone = hansOjha?.phone;
+    return Card(
+      shape: highlighted
+          ? RoundedRectangleBorder(
+              side: const BorderSide(
+                color: AppColors.deepSaffron,
+                width: 2,
+              ),
+              borderRadius:
+                  BorderRadius.circular(AppSpacing.cardRadius),
+            )
+          : null,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            if (highlighted)
+              Text(
+                'Your booking today',
+                style: AppTextStyles.themed(
+                  context,
+                  AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.deepSaffron,
+                  ),
+                ),
+              ),
+            Text(
+              _docStr(doc, 'astrologerName'),
+              style: AppTextStyles.themed(context, AppTextStyles.listTitle),
+            ),
+            Text(
+              '${_docStr(doc, 'mode')}  •  ${_docStr(doc, 'date')} at ${_docStr(doc, 'time')}  •  $status',
+              style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            // Hans Ojha's contact, from his astrologers
+            // record only: name and the phone number he
+            // provided, so the user can call him directly.
+            // No number is ever shown unless the record
+            // carries one.
+            Text(
+              hansOjha?.name ?? kHansOjhaName,
+              style: AppTextStyles.themed(
+                context,
+                AppTextStyles.subtitle,
+              ),
+            ),
+            if (hansPhone != null)
+              TextButton.icon(
+                onPressed: () => _callHansOjha(context, hansOjha!),
+                icon: const Icon(Icons.call),
+                label: Text(hansPhone),
+              )
+            else
+              const Text('Phone number not saved yet.'),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: <Widget>[
+                if (ConsultBookingForm.canCancel(status))
+                  TextButton(
+                    onPressed: () async {
+                      await firestore.saveDoc(
+                        'consultations',
+                        _docStr(doc, 'id'),
+                        <String, Object?>{'status': 'cancelled'},
+                      );
+                      await NotificationService.cancelBookingDayReminder(
+                        bookingId: _docStr(doc, 'id'),
+                      );
+                      if (context.mounted) {
+                        _showMsg(context, 'Booking cancelled.');
+                      }
+                    },
+                    child: const Text('Cancel booking'),
+                  ),
+                TextButton(
+                  onPressed: () => _review(context, doc),
+                  child: const Text('Write a review'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> _review(
     BuildContext context,
@@ -1403,52 +1525,30 @@ class MyBookingsScreen extends StatelessWidget {
                     ],
                   );
                 }
-                return ListView(
-                  padding: const EdgeInsets.all(AppSpacing.screenPadding),
-                  children: mine.map((Map<String, dynamic> doc) {
-                    final String status = _docStr(doc, 'status');
-                    return Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              _docStr(doc, 'astrologerName'),
-                              style: AppTextStyles.themed(context, AppTextStyles.listTitle),
-                            ),
-                            Text(
-                              '${_docStr(doc, 'mode')}  •  ${_docStr(doc, 'date')} at ${_docStr(doc, 'time')}  •  $status',
-                              style: AppTextStyles.themed(context, AppTextStyles.bodySmall),
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            Row(
-                              children: <Widget>[
-                                if (ConsultBookingForm.canCancel(status))
-                                  TextButton(
-                                    onPressed: () async {
-                                      await firestore.saveDoc(
-                                        'consultations',
-                                        _docStr(doc, 'id'),
-                                        <String, Object?>{'status': 'cancelled'},
-                                      );
-                                      if (context.mounted) {
-                                        _showMsg(context, 'Booking cancelled.');
-                                      }
-                                    },
-                                    child: const Text('Cancel booking'),
-                                  ),
-                                TextButton(
-                                  onPressed: () => _review(context, doc),
-                                  child: const Text('Write a review'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
+                // One live read of the Hans Ojha record for
+                // every card, so each booking shows his name
+                // and phone from the astrologers collection.
+                return StreamBuilder<Astrologer?>(
+                  stream: AstrologerService(firestore: firestore)
+                      .watchHansOjha(),
+                  builder: (
+                    BuildContext context,
+                    AsyncSnapshot<Astrologer?> astroSnap,
+                  ) {
+                    return ListView(
+                      padding:
+                          const EdgeInsets.all(AppSpacing.screenPadding),
+                      children: mine
+                          .map((Map<String, dynamic> doc) =>
+                              _bookingCard(
+                                context,
+                                doc,
+                                firestore,
+                                astroSnap.data,
+                              ))
+                          .toList(),
                     );
-                  }).toList(),
+                  },
                 );
               },
             ),

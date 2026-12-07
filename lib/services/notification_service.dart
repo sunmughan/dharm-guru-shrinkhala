@@ -34,6 +34,23 @@ class NotificationService {
   static const String _channelName = 'Daily Horoscope';
   static const String _channelDesc =
       'Daily Vedic horoscope & Panchang reminders';
+  static const String _bookingsChannelId = 'dharm_guru_bookings';
+  static const String _bookingsChannelName = 'Bookings';
+  static const String _bookingsChannelDesc =
+      'Consultation booking reminders and confirmations';
+
+  /// Stable notification id for one booking. Dart string
+  /// hash codes are not stable across runs, so this folds
+  /// the code units instead; the same booking id always
+  /// maps to the same notification id, so rescheduling
+  /// replaces the old reminder instead of doubling it.
+  static int _bookingNotifId(String bookingId) {
+    int hash = 0;
+    for (final int unit in bookingId.codeUnits) {
+      hash = (hash * 31 + unit) % 1000000;
+    }
+    return 2000 + hash;
+  }
 
   static bool get _isTestEnv =>
       WidgetsBinding.instance.runtimeType.toString().contains('Test');
@@ -232,6 +249,105 @@ class NotificationService {
     try {
       await _local.cancel(id: _dailyHoroscopeNotifId);
     } catch (_) {}
+  }
+
+  /// Schedules the booking day reminder for one booking:
+  /// a local notification at 08:00 on the booking day
+  /// saying the booking is today. Tapping it opens My
+  /// Bookings on that booking. No-op when the date or
+  /// time is unparseable or that morning already passed.
+  /// Safe to call again for the same booking: the same
+  /// notification id replaces the old reminder.
+  static Future<void> scheduleBookingDayReminder({
+    required String bookingId,
+    required String date,
+    required String time,
+  }) async {
+    if (_isTestEnv || kIsWeb) return;
+    if (bookingId.isEmpty) return;
+    try {
+      final DateTime? at =
+          NotificationSchedule.bookingDayReminderTime(
+        date: date,
+        time: time,
+        now: DateTime.now(),
+      );
+      if (at == null) return;
+      await _ensureLocalInitialized();
+      const NotificationDetails details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          _bookingsChannelId,
+          _bookingsChannelName,
+          channelDescription: _bookingsChannelDesc,
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+      );
+      await _local.zonedSchedule(
+        id: _bookingNotifId(bookingId),
+        title: 'Your booking is today',
+        body: 'Your consultation with Hans Ojha is today at $time.',
+        scheduledDate: tz.TZDateTime.from(at, tz.local),
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: 'booking:$bookingId',
+      );
+    } catch (error) {
+      if (kDebugMode) {
+        AppLogger.error('Booking day reminder schedule failed', error);
+      }
+    }
+  }
+
+  /// Cancels the booking day reminder for one booking, so
+  /// a cancelled booking never reminds the user.
+  static Future<void> cancelBookingDayReminder({
+    required String bookingId,
+  }) async {
+    if (_isTestEnv || kIsWeb) return;
+    if (bookingId.isEmpty) return;
+    try {
+      await _local.cancel(id: _bookingNotifId(bookingId));
+    } catch (_) {}
+  }
+
+  /// Immediate local notification that a booking was
+  /// confirmed. Tapping it opens My Bookings on that
+  /// booking. Local only: it fires on the device that
+  /// calls it, so the caller is the app watching the
+  /// booking turn confirmed, not the admin device.
+  static Future<void> showBookingConfirmedNow({
+    required String bookingId,
+    required String date,
+    required String time,
+  }) async {
+    if (_isTestEnv || kIsWeb) return;
+    if (bookingId.isEmpty) return;
+    try {
+      await _ensureLocalInitialized();
+      const NotificationDetails details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          _bookingsChannelId,
+          _bookingsChannelName,
+          channelDescription: _bookingsChannelDesc,
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+      );
+      await _local.show(
+        // Fixed id, below the reminder range: an immediate
+        // alert never replaces a scheduled day reminder.
+        id: 1999,
+        title: 'Booking confirmed',
+        body: 'Your consultation on $date at $time is confirmed.',
+        notificationDetails: details,
+        payload: 'booking:$bookingId',
+      );
+    } catch (error) {
+      if (kDebugMode) {
+        AppLogger.error('Booking confirmed notification failed', error);
+      }
+    }
   }
 
   /// True when notifications are authorised on this device.

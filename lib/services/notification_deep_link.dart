@@ -9,18 +9,24 @@ enum NotificationTarget {
   panchang,
   consult,
   chat,
+  myBookings,
 }
 
 class NotificationDeepLink {
   const NotificationDeepLink({
     required this.target,
     this.chatId,
+    this.bookingId,
   });
 
   final NotificationTarget target;
 
   /// Chat id for a chat target, null for every other target.
   final String? chatId;
+
+  /// Booking id for a myBookings target, null for every
+  /// other target.
+  final String? bookingId;
 
   /// Parses the data map of a push message or a notification
   /// document. Reads target first, then openScreen. A chat
@@ -30,6 +36,18 @@ class NotificationDeepLink {
   static NotificationDeepLink parse(Map<String, String> data) {
     final String raw =
         (data['target'] ?? data['openScreen'] ?? 'Home').trim();
+    if (raw.startsWith('booking:')) {
+      final String bookingId = raw.substring('booking:'.length).trim();
+      if (bookingId.isEmpty) {
+        return const NotificationDeepLink(
+          target: NotificationTarget.consult,
+        );
+      }
+      return NotificationDeepLink(
+        target: NotificationTarget.myBookings,
+        bookingId: bookingId,
+      );
+    }
     switch (raw) {
       case 'Daily Horoscope':
       case 'horoscope':

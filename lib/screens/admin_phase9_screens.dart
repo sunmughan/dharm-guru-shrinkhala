@@ -73,7 +73,7 @@ Color _statusColor9(String status) {
       AppColors.good,
     'waiting' || 'Draft' || 'draft' || 'Pending' || 'pending' ||
     'Scheduled' || 'scheduled' || 'Escalated' || 'escalated' ||
-    'disputed' || 'booked' =>
+    'disputed' || 'booked' || 'requested' =>
       AppColors.saffron2,
     'Failed' || 'failed' || 'Removed' || 'removed' || 'Rejected' ||
     'rejected' || 'cancelled' || 'suspended' || 'revoked' =>
@@ -1723,6 +1723,8 @@ class _ConsultationsScreenState extends State<ConsultationsScreen> {
           child: SegmentedButton<String>(
             segments: const <ButtonSegment<String>>[
               ButtonSegment<String>(value: 'All', label: Text('All')),
+              ButtonSegment<String>(
+                  value: 'requested', label: Text('Requested')),
               ButtonSegment<String>(value: 'booked', label: Text('Booked')),
               ButtonSegment<String>(
                   value: 'assigned', label: Text('Assigned')),
