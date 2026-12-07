@@ -37,7 +37,8 @@ class _FakeFirestore extends FirestoreService {
       };
 
   @override
-  Stream<List<Map<String, dynamic>>> watchDocs(String collection, {int limit = 100}) =>
+  Stream<List<Map<String, dynamic>>> watchDocs(String collection,
+          {int limit = 100, String? whereField, Object? whereValue}) =>
       Stream<List<Map<String, dynamic>>>.value(<Map<String, dynamic>>[]);
 
   @override

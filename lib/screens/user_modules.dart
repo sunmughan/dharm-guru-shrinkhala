@@ -1515,7 +1515,15 @@ class MyBookingsScreen extends StatelessWidget {
       body: firestore == null || uid == null
           ? const Center(child: Text('Sign in to see your bookings.'))
           : StreamBuilder<List<Map<String, dynamic>>>(
-              stream: firestore.watchDocs('consultations'),
+              // Only this user's bookings: the rules let a user
+              // read only their own consultations, so a whole
+              // collection query is denied and the screen used
+              // to spin forever.
+              stream: firestore.watchDocs(
+                'consultations',
+                whereField: 'userId',
+                whereValue: uid,
+              ),
               builder: (BuildContext context, AsyncSnapshot<List<Map<String, dynamic>>> snap) {
                 if (snap.hasError) {
                   return const Center(child: Text('Bookings could not be loaded.'));

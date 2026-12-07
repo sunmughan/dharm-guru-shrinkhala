@@ -281,13 +281,27 @@ class FirestoreService {
   Stream<List<Map<String, dynamic>>> watchDocs(
     String collection, {
     int limit = 100,
+    String? whereField,
+    Object? whereValue,
   }) {
-    final String key = '$collection|$limit';
+    // A where clause is part of the cache key: two callers
+    // asking for different slices must not share one listener.
+    // My Bookings passes userId == uid, because the rules only
+    // let a user read their own consultations: a whole
+    // collection query is denied, and a denied stream used to
+    // leave the screen on an endless spinner.
+    final String key =
+        '$collection|$limit|${whereField ?? ''}|${whereValue ?? ''}';
     final _WatchCache cached = _watchCache.putIfAbsent(
       key,
-      () => _WatchCache(
-        _db.collection(collection).limit(limit).snapshots().map(_decodeDocs),
-      ),
+      () {
+        Query<Map<String, dynamic>> query =
+            _db.collection(collection).limit(limit);
+        if (whereField != null) {
+          query = query.where(whereField, isEqualTo: whereValue);
+        }
+        return _WatchCache(query.snapshots().map(_decodeDocs));
+      },
     );
     return cached.stream;
   }
@@ -444,17 +458,37 @@ class FirestoreService {
 class _WatchCache {
   _WatchCache(Stream<List<Map<String, dynamic>>> source)
       : _broadcast = source.asBroadcastStream() {
-    _broadcast.listen((List<Map<String, dynamic>> docs) {
-      latest = docs;
-    });
+    _broadcast.listen(
+      (List<Map<String, dynamic>> docs) {
+        latest = docs;
+        latestError = null;
+      },
+      // A failed source used to die silently here: the error
+      // went to the zone, the broadcast closed, and every
+      // reader that arrived later got an empty stream that
+      // completed at once, so its StreamBuilder spun forever.
+      // Keep the error and hand it to late readers instead.
+      onError: (Object error, StackTrace stack) {
+        latestError = error;
+        latestErrorStack = stack;
+      },
+    );
   }
 
   final Stream<List<Map<String, dynamic>>> _broadcast;
   List<Map<String, dynamic>>? latest;
+  Object? latestError;
+  StackTrace? latestErrorStack;
 
   Stream<List<Map<String, dynamic>>> get stream async* {
     final List<Map<String, dynamic>>? current = latest;
     if (current != null) yield current;
+    if (current == null && latestError != null) {
+      Error.throwWithStackTrace(
+        latestError!,
+        latestErrorStack ?? StackTrace.empty,
+      );
+    }
     yield* _broadcast;
   }
 }
