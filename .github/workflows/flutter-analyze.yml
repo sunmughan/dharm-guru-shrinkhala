@@ -351,7 +351,12 @@ jobs:
         # the cert check fails a debug signed bundle the same
         # way the APK job fails a debug signed APK.
         run: |
-          curl -sSL -o /tmp/bundletool.jar https://github.com/google/bundletool/releases/latest/download/bundletool-all.jar
+          curl -sSL -o /tmp/bundletool.jar https://github.com/google/bundletool/releases/download/1.18.0/bundletool-all-1.18.0.jar
+          # The release asset name is versioned: the unversioned
+          # latest/download/bundletool-all.jar URL 404s and java
+          # then fails with "Invalid or corrupt jarfile". Fail
+          # fast here if the download is not a jar at all.
+          head -c 2 /tmp/bundletool.jar | grep -q 'PK'
           for spec in "build/app/outputs/bundle/userRelease/app-user-release.aab com.codeair.dharm_guru_shrinkhala" "build/app/outputs/bundle/adminRelease/app-admin-release.aab com.codeair.dharm_guru_shrinkhala.admin"; do
             set -- $spec
             java -jar /tmp/bundletool.jar validate --bundle="$1"
