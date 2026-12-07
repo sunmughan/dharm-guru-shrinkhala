@@ -9,6 +9,7 @@ import '../../screens/auth_screen.dart';
 import '../../screens/screens.dart';
 import '../../services/auth_service.dart';
 import '../../services/calc_config_resolver.dart';
+import '../../services/sound_service.dart';
 import '../../services/firebase_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/notification_service.dart';
@@ -59,6 +60,7 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     _calcConfigSub = CalcConfigResolver.watchActive(_firestore).listen((_) {});
+    SoundService.instance.init();
     // The notification permission dialog appears here and only
     // here: on the main screen, after onboarding and sign in,
     // once per install, with the reason shown first. Never at
@@ -120,6 +122,9 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _goToTab(int index) {
+    if (index != _currentIndex) {
+      SoundService.instance.playTap();
+    }
     setState(() {
       _currentIndex = index;
     });
@@ -146,7 +151,14 @@ class _AppShellState extends State<AppShell> {
         }
       },
       child: Scaffold(
-        body: IndexedStack(index: _currentIndex, children: tabs),
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          switchInCurve: Curves.easeOutCubic,
+          child: KeyedSubtree(
+            key: ValueKey<int>(_currentIndex),
+            child: tabs[_currentIndex],
+          ),
+        ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _currentIndex,
           onDestinationSelected: _goToTab,

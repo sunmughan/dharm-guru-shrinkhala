@@ -849,7 +849,14 @@ class _AdminShellState extends State<AdminShell> {
                     padding: const EdgeInsets.all(AppSpacing.lg),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1200),
-                      child: _screen(_index),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 240),
+                        switchInCurve: Curves.easeOutCubic,
+                        child: KeyedSubtree(
+                          key: ValueKey<int>(_index),
+                          child: _screen(_index),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -927,7 +934,14 @@ class _AdminShellState extends State<AdminShell> {
           ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.md),
-            child: _screen(_index),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              switchInCurve: Curves.easeOutCubic,
+              child: KeyedSubtree(
+                key: ValueKey<int>(_index),
+                child: _screen(_index),
+              ),
+            ),
           ),
         );
       },

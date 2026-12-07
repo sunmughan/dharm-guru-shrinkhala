@@ -20,6 +20,7 @@ import '../services/library_content.dart';
 import '../services/notification_prefs.dart';
 import '../services/numerology.dart';
 import '../services/report_builder.dart';
+import '../services/sound_service.dart';
 import '../services/user_profile.dart';
 import '../widgets/birth_pickers.dart';
 
@@ -1185,6 +1186,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: const Text('Consult replies'),
                   value: _consult,
                   onChanged: (bool v) => _toggle(NotificationPrefs.consultKey, v),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _sectionTitle(context, 'Spiritual Audio & Sound'),
+                ValueListenableBuilder<bool>(
+                  valueListenable: SoundService.instance.bgmNotifier,
+                  builder: (BuildContext context, bool bgmOn, _) {
+                    return SwitchListTile(
+                      title: const Text('Spiritual ambient BGM'),
+                      subtitle: const Text('432 Hz tanpura meditation drone'),
+                      value: bgmOn,
+                      onChanged: (bool v) =>
+                          SoundService.instance.setBgmEnabled(v),
+                    );
+                  },
+                ),
+                ValueListenableBuilder<bool>(
+                  valueListenable: SoundService.instance.sfxNotifier,
+                  builder: (BuildContext context, bool sfxOn, _) {
+                    return SwitchListTile(
+                      title: const Text('Sacred bell chimes'),
+                      subtitle: const Text('Soft chime on taps & chart reveals'),
+                      value: sfxOn,
+                      onChanged: (bool v) =>
+                          SoundService.instance.setSfxEnabled(v),
+                    );
+                  },
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _sectionTitle(context, 'Account'),

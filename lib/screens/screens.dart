@@ -31,10 +31,12 @@ import '../services/other_systems.dart';
 import '../services/panchang_extra.dart';
 import '../services/place_autocomplete.dart';
 import '../services/remedies_engine.dart';
+import '../services/sound_service.dart';
 import '../services/user_profile.dart';
 import '../widgets/birth_pickers.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/kundli_chart.dart';
+import '../widgets/motion.dart';
 import '../widgets/place_autocomplete_field.dart';
 import '../widgets/planet_details.dart';
 import 'astrologer_workspace_screen.dart';
@@ -603,7 +605,8 @@ class HomeScreen extends StatelessWidget {
             firestore: firestore,
             onTap: () {
               Navigator.of(context).push(
-                MaterialPageRoute<void>(
+                CosmicPageRoute<void>(
+                  playRevealSound: true,
                   builder: (_) => HoroscopeScreen(
                   firestore: firestore,
                   authService: authService,
@@ -638,7 +641,8 @@ class HomeScreen extends StatelessWidget {
                 icon: Icons.favorite_outline,
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    CosmicPageRoute<void>(
+                      playRevealSound: true,
                       builder: (_) => MatchingScreen(
                         firestore: firestore,
                         authService: authService,
@@ -653,7 +657,8 @@ class HomeScreen extends StatelessWidget {
                 icon: Icons.spa_outlined,
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    CosmicPageRoute<void>(
+                      playRevealSound: true,
                       builder: (_) => RemediesScreen(
                         firestore: firestore,
                         authService: authService,
@@ -668,7 +673,8 @@ class HomeScreen extends StatelessWidget {
                 icon: Icons.timeline,
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    CosmicPageRoute<void>(
+                      playRevealSound: true,
                       builder: (_) => GocharScreen(
                         firestore: firestore,
                         authService: authService,
@@ -683,7 +689,7 @@ class HomeScreen extends StatelessWidget {
                 icon: Icons.calculate_outlined,
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    CosmicPageRoute<void>(
                       builder: (_) => NumerologyScreen(
                         firestore: firestore,
                         authService: authService,
@@ -698,7 +704,7 @@ class HomeScreen extends StatelessWidget {
                 icon: Icons.description_outlined,
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    CosmicPageRoute<void>(
                       builder: (_) => ReportsScreen(
                         firestore: firestore,
                         authService: authService,
@@ -713,7 +719,7 @@ class HomeScreen extends StatelessWidget {
                 icon: Icons.group_outlined,
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    CosmicPageRoute<void>(
                       builder: (_) => BirthProfilesScreen(
                         firestore: firestore,
                         authService: authService,
@@ -728,7 +734,7 @@ class HomeScreen extends StatelessWidget {
                 icon: Icons.menu_book_outlined,
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    CosmicPageRoute<void>(
                       builder: (_) => LibraryScreen(
                         firestore: firestore,
                         authService: authService,
@@ -744,7 +750,7 @@ class HomeScreen extends StatelessWidget {
                   icon: Icons.notifications_outlined,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute<void>(
+                      CosmicPageRoute<void>(
                         builder: (_) => NotificationsScreen(
                           firestore: firestore!,
                           authService: authService,
@@ -783,14 +789,14 @@ class _HomeToolTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+    return SacredEntrance(
+      child: SacredScaleTap(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space3),
-          child: Column(
+        child: Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.space3),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
@@ -834,7 +840,8 @@ class _HomeToolTile extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 }
 
@@ -1110,8 +1117,26 @@ class _HomeGreeting extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
+          ValueListenableBuilder<bool>(
+            valueListenable: SoundService.instance.bgmNotifier,
+            builder: (BuildContext context, bool bgmOn, _) {
+              return IconButton(
+                tooltip: bgmOn ? 'Mute spiritual BGM' : 'Play spiritual BGM',
+                onPressed: () => SoundService.instance.toggleBgm(),
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.14),
+                  foregroundColor: Colors.white,
+                ),
+                icon: Icon(bgmOn ? Icons.music_note : Icons.music_off),
+              );
+            },
+          ),
+          const SizedBox(width: 4),
           IconButton(
-            onPressed: () => onOpenTab(1),
+            onPressed: () {
+              SoundService.instance.playTap();
+              onOpenTab(1);
+            },
             style: IconButton.styleFrom(
               backgroundColor: Colors.white.withValues(alpha: 0.14),
               foregroundColor: Colors.white,
@@ -1408,6 +1433,7 @@ class _KundliChartScreenState extends State<KundliChartScreen> {
             _ChartSwitcher(
               mode: _chartMode,
               onChanged: (int mode) {
+                SoundService.instance.playTap();
                 setState(() {
                   _chartMode = mode;
                 });
